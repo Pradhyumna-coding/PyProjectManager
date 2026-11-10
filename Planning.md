@@ -1,0 +1,166 @@
+# Ideas:
+- Allow connecting to github which allows them to see the project created there too in the project structure
+
+Comments
+- use APIRouter which allows defining endpoints in different folder
+- use Annotated for limiting with query or other parameters
+- Literal can be used in place of Enum as it just forces a check without requireing a new class and using . operator by storing actual value.
+
+# Project Structure
+```
+PyProjectManager/
+├── pyproject.toml
+├── alembic.ini
+├── manager.db
+├── storage/
+│   └── projects/
+        └──project1.git
+│   └── users/
+        └──userID1
+            └──folders.json
+└── app/
+    ├── main.py (Brindavan)
+        -app, middleware, health, status endpoint
+    ├── api/
+    │   ├── dependencies.py 
+                -Functions:  getCurrentUser, getCurrentActiveUser, (checkProjectPrivate, getUserProjectAccess, (Prajrumba))
+                    Seperate checkers for git
+    │   ├── auth.py (Pradhyumna)
+                -Endpoints : login(users/login), SignUp(users/signup), Token Generator(users/token),
+    │   ├── users.py (Prajrumba)
+                -Endpoints: getUser(users/{userId}), deleteUser(users/{userId}), patchUser(users/{userId}), 
+                    createTeam(users/{userId}/createTeam)
+                    getFolderStructure(users/{userId}/folders)
+    │   ├── teams.py (Brindavan)
+                -Endpoints: getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
+                getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), addTeamMembers(teams/{teamId}/members/add)
+    │   ├── projects.py (Shivansh)
+                -Endpoints: createProject(projects/createProject), getProject(projects/{projectSlug} or users/{userId}/{projectSlug} or teams/{teamId}/{projectSlug})
+                    deleteProject(projects/{projectSlug} or users/{userId}/{projectSlug} or teams/{teamId}/{projectSlug}), 
+                    patchProject(projects/{projectSlug} or users/{userId}/{projectSlug} or teams/{teamId}/{projectSlug})
+                    projectTree(project/{projectSlug}/project-tree)
+    │   ├── tasks.py (Shivansh)
+                -Endpoints: createTask(projects/{projectSlug}/tasks/createTask), getTasks(projects/{projectSlug}/tasks) deleteTask(projects/{projectSlug}/tasks), 
+                    patchTask(projects/{projectSlug}/tasks), 
+    │   └── git_http.py ()
+                -Git endpoints: project/{projectSlug}.git/info/refs, project/{projectSlug}.git/info/git-upload-pack, project/{projectSlug}.git/info/git-receive-pack
+    ├── core/
+    │   ├── config.py
+            Globals : SECRET_KEY, ALGORITHM, ACCESS_TOKEN_LIMIT, DATABASE_URL
+    │   └── security.py
+            Passwords : verifyPassword, getPasswordHash, createAccessToken
+    ├── database/
+    │   ├── database.py ()
+            - engine,  getDb, 
+            - getUserById, getUserByName, createUser, disableUser, modifyUser
+            - createTeam, getTeamById, deleteTeam, modifyTeam, getTeamMembers, addTeamMember, modifyTeamMember, removeTeamMember
+            - getProjectById, getProjectBySlug, getProjectMembers( add filters with Enum for access), getProjectAccess (return with Enum), createProject, deleteProject, modifyProject, 
+            - createTask, getTaskById, deleteTask, patchTask
+    │   ├── migrations/
+    │   └── dataschema/ (as given below)
+    │       ├── user.py (Pradhyumna)
+    │       ├── team.py (Prajrumba)
+    │       ├── project.py (Brindavan)
+    │       └── task.py (Shivansh)
+    ├── datamodels/ (as given below)
+    │   ├── user.py (Pradhyumna)
+    │   ├── team.py (Prajrumba)
+    │   ├── project.py (Brindavan)
+    │   └── task.py (Shivansh)
+    └── services/
+        └── git_service.py ()
+            - init_bare_repo, get_file_blob, get_commit_history, get_tree_entries
+
+<!-- 
+├── tests/
+│   ├── conftest.py
+│   ├── test_auth.py
+│   ├── test_projects.py
+│   └── test_tasks.py 
+-->
+
+```
+
+# DataModels
+
+## Fastapi models
+```
+UserBase:
+    username
+    email
+    user_id
+    fullname
+    disabled
+    description
+    created_at
+UserLogin(UserBase):
+    password
+
+Team:
+    name
+    id
+    slug
+    description
+    created_at
+    created_by
+    team_lead_id
+
+```
+
+
+## DB Models / DB Columns
+```
+users:
+    username
+    email
+    user_id (unique primary)
+    fullname 
+    disabled
+    hashed_password
+    created_at
+    description
+
+teams:
+    id (primary key)
+    name 
+    slug
+    description
+    created_at
+    created_by
+    team_lead_id
+
+team_members:
+    id
+    team_id (foreign key)
+    user_id (foreign key)
+    role
+    joined_at
+
+projects:
+    id
+    name
+    slug
+    description
+    is_private
+    owner_user_id
+    owner_team_id
+    default_branch
+    create_at
+    updated_at
+
+tasks:
+    id
+    project_id (foreign key)
+    title
+    description
+    status
+    priority
+    created_by (foreign key)
+    assigned_to (foreign key)
+    created_at
+    updated_at
+
+```
+
+# Folders
+- For Folder structure viewing use json structure
