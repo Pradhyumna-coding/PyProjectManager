@@ -23,25 +23,24 @@ PyProjectManager/
         -app, middleware, health, status endpoint
     ├── api/
     │   ├── dependencies.py 
-                -Functions:  getCurrentUser, getCurrentActiveUser, (checkProjectPrivate, getUserProjectAccess, (Prajrumba))
+                -Functions:  getCurrentUser, getCurrentActiveUser, (checkProjectPrivate, getUserProjectAccess, (Shivansh) )
                     Seperate checkers for git
     │   ├── auth.py (Pradhyumna)
-                -Endpoints : login(users/login), SignUp(users/signup), Token Generator(users/token),
-    │   ├── users.py (Prajrumba)
+                -Endpoints : login(users/login), SignUp(users/signup), Token Generator,
+    │   ├── users.py (Pradhyumna)
                 -Endpoints: getUser(users/{userId}), deleteUser(users/{userId}), patchUser(users/{userId}), 
                     createTeam(users/{userId}/createTeam)
                     getFolderStructure(users/{userId}/folders)
     │   ├── teams.py (Brindavan)
                 -Endpoints: getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
                 getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), addTeamMembers(teams/{teamId}/members/add)
-    │   ├── projects.py (Shivansh)
-                -Endpoints: createProject(projects/createProject), getProject(projects/{projectSlug} or users/{userId}/{projectSlug} or teams/{teamId}/{projectSlug})
-                    deleteProject(projects/{projectSlug} or users/{userId}/{projectSlug} or teams/{teamId}/{projectSlug}), 
-                    patchProject(projects/{projectSlug} or users/{userId}/{projectSlug} or teams/{teamId}/{projectSlug})
+    │   ├── projects.py (Prajrumba)
+                -Endpoints: createProject(projects/createProject), getProject(projects/{projectSlug})
+                    deleteProject(projects/{projectSlug}), patchProject(projects/{projectSlug})
                     projectTree(project/{projectSlug}/project-tree)
     │   ├── tasks.py (Shivansh)
-                -Endpoints: createTask(projects/{projectSlug}/tasks/createTask), getTasks(projects/{projectSlug}/tasks) deleteTask(projects/{projectSlug}/tasks), 
-                    patchTask(projects/{projectSlug}/tasks), 
+                -Endpoints: createTask(projects/{projectSlug}/tasks/createTask), getTasks(projects/{projectSlug}/tasks) 
+                deleteTask(projects/{projectSlug}/tasks), patchTask(projects/{projectSlug}/tasks), 
     │   └── git_http.py ()
                 -Git endpoints: project/{projectSlug}.git/info/refs, project/{projectSlug}.git/info/git-upload-pack, project/{projectSlug}.git/info/git-receive-pack
     ├── core/
@@ -52,20 +51,20 @@ PyProjectManager/
     ├── database/
     │   ├── database.py ()
             - engine,  getDb, 
-            - getUserById, getUserByName, createUser, disableUser, modifyUser
-            - createTeam, getTeamById, deleteTeam, modifyTeam, getTeamMembers, addTeamMember, modifyTeamMember, removeTeamMember
-            - getProjectById, getProjectBySlug, getProjectMembers( add filters with Enum for access), getProjectAccess (return with Enum), createProject, deleteProject, modifyProject, 
-            - createTask, getTaskById, deleteTask, patchTask
+            - getUserById, getUserByName, createUser, disableUser, modifyUser (Pradhyumna)
+            - createTeam, getTeamById, deleteTeam, modifyTeam, getTeamMembers, addTeamMember, modifyTeamMember, removeTeamMember (Brindavan)
+            - getProjectById, getProjectBySlug, getProjectMembers( add filters with Enum for access), getProjectAccess (return with Enum), createProject, deleteProject, modifyProject, (Prajrumba)
+            - createTask, getTaskById, deleteTask, patchTask (Shivansh)
     │   ├── migrations/
     │   └── dataschema/ (as given below)
     │       ├── user.py (Pradhyumna)
-    │       ├── team.py (Prajrumba)
-    │       ├── project.py (Brindavan)
+    │       ├── team.py (Brindavan)
+    │       ├── project.py (Prajrumba)
     │       └── task.py (Shivansh)
     ├── datamodels/ (as given below)
     │   ├── user.py (Pradhyumna)
-    │   ├── team.py (Prajrumba)
-    │   ├── project.py (Brindavan)
+    │   ├── team.py (Brindavan)
+    │   ├── project.py (Prajrumba)
     │   └── task.py (Shivansh)
     └── services/
         └── git_service.py ()

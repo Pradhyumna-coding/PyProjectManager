@@ -27,6 +27,7 @@ You need to use uv for using pyproject.toml else install all libraries in it usi
 - sqlalchemy : For SQL Object Relation Mapping
 - alembic : Database migration and incremental Schema Versioning
 - dulwhich : Python Git internal to manage commits, trees and more
+- python-dotenv : To read .env and access variables in it
 
 # Folder Structure
 ```text
