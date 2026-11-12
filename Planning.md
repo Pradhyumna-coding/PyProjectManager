@@ -120,16 +120,16 @@ users:
     description
 
 teams:
-    id (primary key)
-    name 
+    id (primary key)#auto generated
+    name
     slug
-    description
+    description 
     created_at
-    created_by
-    team_lead_id
+    created_by # auto
+    team_lead_id #
 
 team_members:
-    id
+    id 
     team_id (foreign key)
     user_id (foreign key)
     role

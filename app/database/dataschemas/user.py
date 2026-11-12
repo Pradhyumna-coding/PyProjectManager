@@ -14,6 +14,6 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(100),unique=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False) # Store only `hashed_password` not plain
     description:Mapped[str] = mapped_column(String(1000))
-    disabled:Mapped[Boolean] = mapped_column(Boolean,default=False) # If the user is active or not
+    disabled:Mapped[bool] = mapped_column(Boolean,default=False) # If the user is active or not
     created_at:Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
         
