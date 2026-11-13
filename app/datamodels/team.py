@@ -6,12 +6,11 @@ from ..core.security import createUUID
 class Team_Info(BaseModel):
     """ Pydantic model for Team Full info """
 
-    team_id : Annotated[str,Field(default_factory=createUUID)]
-    lead_id : Annotated[str,Field(min_length = 1,max_length = 100)]
     team_name : Annotated[str,Field(min_length = 1,max_length = 100)]
+    team_id : Annotated[str,Field(default_factory=createUUID)]
     slug : Annotated[str,Field(min_length = 1,max_length = 100)]
+    team_lead_id : Annotated[str,Field(min_length = 1,max_length = 100)]
     description : Annotated[str,Field(min_length = 1,max_length = 1000)]
-    is_private : Annotated[bool,Field(default = False)]
     created_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
     updated_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
 
@@ -22,7 +21,6 @@ class Team_Create(BaseModel):
     team_name : Annotated[str,Field(min_length = 1,max_length = 100)]
     slug : Annotated[str,Field(min_length = 1,max_length = 100)]
     description : Annotated[str,Field(min_length = 1,max_length = 1000)]
-    is_private : Annotated[bool,Field(default = False)]
 
 class Team_Members(BaseModel):
     """ Pydantic model for adding team members """
