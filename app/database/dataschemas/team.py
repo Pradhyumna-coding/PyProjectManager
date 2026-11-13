@@ -11,7 +11,7 @@ class Team(Base):
     """ teams table schema for sql lite """
 
     __tablename__ = "teams"
-    
+
     
     team_name : Mapped[str] = mapped_column(String(100),nullable = False)
     team_id : Mapped[str] = mapped_column(primary_key = True,index = True,default = createUUID)

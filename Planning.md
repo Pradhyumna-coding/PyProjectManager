@@ -120,8 +120,8 @@ users:
     description
 
 teams:
-    id (primary key)#auto generated
-    name
+    team_id (primary key)#auto generated
+    team_name
     slug
     description 
     created_at
