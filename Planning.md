@@ -36,8 +36,8 @@ PyProjectManager/
                     createTeam(users/{userId}/createTeam)
                     getFolderStructure(users/{userId}/folders)
     │   ├── teams.py (Brindavan)
-                -Endpoints: getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
-                getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), addTeamMembers(teams/{teamId}/members/add)
+                -Endpoints: *postTeam("/teams/"),*getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
+                *getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), *addTeamMembers(teams/{teamId}/members/add)
     │   ├── projects.py (Prajrumba)
                 -Endpoints: createProject(projects/createProject), getProject(projects/{projectSlug})
                     deleteProject(projects/{projectSlug}), patchProject(projects/{projectSlug})
@@ -124,16 +124,16 @@ users:
     description
 
 teams:
-    id (primary key)
-    name 
+    id (primary key)#auto generated
+    name
     slug
-    description
+    description 
     created_at
-    created_by
-    team_lead_id
+    created_by # auto
+    team_lead_id #
 
 team_members:
-    id
+    id 
     team_id (foreign key)
     user_id (foreign key)
     role
