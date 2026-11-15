@@ -1,5 +1,9 @@
 # Ideas:
 - Allow connecting to github which allows them to see the project created there too in the project structure
+- CI/CD with Docker
+- Automatic TypeChecking and indexing
+- Automatic language identification
+- Automatically Generate Documentation from docstrings
 
 Comments
 - use APIRouter which allows defining endpoints in different folder
@@ -25,7 +29,7 @@ PyProjectManager/
     │   ├── dependencies.py 
                 -Functions:  getCurrentUser, getCurrentActiveUser, (checkProjectPrivate, getUserProjectAccess, (Shivansh) )
                     Seperate checkers for git
-    │   ├── auth.py (Pradhyumna)
+    │   ├── auth.py (Pradhyumna) - Done
                 -Endpoints : login(users/login), SignUp(users/signup), Token Generator,
     │   ├── users.py (Pradhyumna)
                 -Endpoints: getUser(users/{userId}), deleteUser(users/{userId}), patchUser(users/{userId}), 
