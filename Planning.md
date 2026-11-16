@@ -32,11 +32,11 @@ PyProjectManager/
     │   ├── auth.py (Pradhyumna) - Done
                 -Endpoints : login(users/login), SignUp(users/signup), Token Generator,
     │   ├── users.py (Pradhyumna)
-                -Endpoints: getUser(users/{userId}), deleteUser(users/{userId}), patchUser(users/{userId}), 
-                    createTeam(users/{userId}/createTeam)
+                -Endpoints: *getUserId(users/id/{userId}), *getUserName(users/{username}),
+                *deleteUser(users/{userId}), *patchUser(users/{userId}), 
                     getFolderStructure(users/{userId}/folders)
     │   ├── teams.py (Brindavan)
-                -Endpoints: *postTeam("/teams/"),*getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
+                -Endpoints: *createTeam(users/{userId}/createTeam),*postTeam("/teams/"),*getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
                 *getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), *addTeamMembers(teams/{teamId}/members/add)
     │   ├── projects.py (Prajrumba)
                 -Endpoints: createProject(projects/createProject), getProject(projects/{projectSlug})

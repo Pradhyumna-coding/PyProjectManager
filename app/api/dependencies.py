@@ -62,7 +62,7 @@ def getCurrentUser(token:Annotated[str, Depends(oauth2_scheme)],
     #Check user actually exists in our database
     user = getUserById(db, tokenData.user_id)
 
-    if user is None:
+    if (user is None) or user.disabled:
         raise credentialException
 
     return user
