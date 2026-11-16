@@ -36,8 +36,8 @@ PyProjectManager/
                 *deleteUser(users/{userId}), *patchUser(users/{userId}), 
                     getFolderStructure(users/{userId}/folders)
     │   ├── teams.py (Brindavan)
-                -Endpoints: *createTeam(users/{userId}/createTeam),*postTeam("/teams/"),*getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
-                *getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), *addTeamMembers(teams/{teamId}/members/add)
+                -Endpoints: createTeam(users/{userId}/createTeam),postTeam("/teams/"),getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
+                getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), addTeamMembers(teams/{teamId}/members/add)
     │   ├── projects.py (Prajrumba)
                 -Endpoints: createProject(projects/createProject), getProject(projects/{projectSlug})
                     deleteProject(projects/{projectSlug}), patchProject(projects/{projectSlug})

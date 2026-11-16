@@ -9,6 +9,8 @@ from ..core.security import hashPassword
 from ..core.config import DATABASE_URL
 from ..datamodels.team import *
 from ..api.dependencies import *
+from .dataschemas.team import Team as TeamDb
+from .dataschemas.team import Team_Member as Team_MemberDb
 
 
 engine = create_engine(
@@ -143,6 +145,22 @@ def disableUser(db:Session, currentUser:UserPydantic,):
 ##################################
 # Teams
 ##################################
+
+def check_team_lead(db : Session,team_id : str,current_user:CurrentActiveUserDependence):
+    """ checker function if logged in user is a team_lead"""
+    
+    if(db.get(TeamDb,team_id).team_lead_id != current_user.user_id):
+            return False
+    
+    return True
+def getTeamById(db:Session,team_id : str):
+    """ Gets back a team if team_id exist """
+    test = team_id in db.get(TeamDb,team_id)
+    if test is None:
+        return None
+    else:
+        return test
+
 def createTeam(db:Session,team:Team_Create,current_user:CurrentActiveUserDependence):
         """Creates new team in the database
 
@@ -157,7 +175,51 @@ def createTeam(db:Session,team:Team_Create,current_user:CurrentActiveUserDepende
         insertValues["team_lead_id"] = current_user.user_id
         insertValues["created_by"] = current_user.user_id
         insertValues["created_at"] = datetime.now(timezone.utc)
-        
+
+        stmt = select(TeamDb).values(**insertValues)
+        db.execute(stmt)
+        db.commit()
+        return Team_Info(**insertValues)
+
+def addMember(team_id : str,db:Session,member : Team_Members_Add,current_user:CurrentActiveUserDependence):
+    """Add a new member in the team
+    
+    Attributes :
+    db : Database Session
+    Team_Members_Add containing required to add a team member
+
+    Return :
+    team member info and succcess code
+
+    """
+    insertValues = member.model_dump()
+    insertValues["team_id"] = team_id
+    insertValues["joined_at"] = datetime.now(timezone.utc)
+
+    stmt = select(Team_MemberDb).values(**insertValues)
+    db.execute(stmt)
+    db.commit()
+    return Team_Members_Info(**insertValues)
+
+def patchTeam(team_id : str,db : Session,team : Team_Info,current_user:CurrentActiveUserDependence):
+    """Changes partial information about team returns the modified team """
+    newTeam = team.model_dump(exclude_none=True)
+
+    """ now directly updates values"""
+    stmt = (update(UserDb).where(TeamDb.team_id == team_id).values(**newTeam).returning(UserDb))
+    updatedTeam = db.scalar(stmt)
+    db.commit()
+    return updatedTeam
+
+def patchTeamMember(team_id : str,db:Session,member : Team_Members_Info):
+    """Changes partial information about team member and returns the modified team member"""
+    newMember = member.model_dump(exclude_none=True)
+
+    """ now updating the values"""
+    stmt = (update(Team_MemberDb).where(Team_MemberDb.team_id == team_id).values(**newMember).returning(Team_MemberDb))
+    updatedMember = db.scalar(stmt)
+    db.commit()
+    return updatedMember
 
 
-        
+    

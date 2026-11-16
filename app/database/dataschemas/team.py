@@ -18,7 +18,7 @@ class Team(Base):
     team_lead_id : Mapped[str] = mapped_column(ForeignKey("users.user_id"),nullable = False)
     slug : Mapped[str] = mapped_column(String(100),nullable = False,unique = True)
     description : Mapped[str] = mapped_column(String(1000),nullable = False)
-    created_at:Mapped[datetime] = mapped_column(DateTime,)
+    created_at:Mapped[datetime] = mapped_column(DateTime)
     created_by :Mapped[str] = mapped_column(ForeignKey("users.user_id"), nullable=False)
 
     team_lead : Mapped["User"]  = relationship(
@@ -39,7 +39,7 @@ class Team_Member(Base):
     __tablename__ = "team_members"
     
     
-    id : Mapped[str] = mapped_column(primary_key=True, index=True)
+    id : Mapped[str] = mapped_column(primary_key=True, index=True,autoincrement=True)
     team_id : Mapped[str] = mapped_column(ForeignKey("teams.team_id"),nullable = False)
     user_id : Mapped[str] = mapped_column(ForeignKey("users.user_id"),nullable = False)
     role : Mapped[TeamRole] = mapped_column(Enum(TeamRole), nullable = False)
