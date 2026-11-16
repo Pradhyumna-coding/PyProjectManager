@@ -7,6 +7,8 @@ from ..datamodels.user import UserSignUp, UserInternal
 from dataschemas.user import User as UserDb
 from ..core.security import hashPassword
 from ..core.config import DATABASE_URL
+from ..datamodels.team import *
+from ..api.dependencies import *
 
 
 engine = create_engine(
@@ -93,7 +95,7 @@ def createUser(db:Session, user:UserSignUp):
 
     
     insertValues = user.model_dump(exclude=["password"])
-    insertValues["hashed_password"] = hashPassword(user.password) # Hash the password and store
+    insertValues["hashed_passwinord"] = hashPassword(user.password) # Hash the password and store
     insertValues["created_at"] = datetime.now(timezone.utc)
     
     stmt = insert(UserDb).values(**insertValues)
@@ -107,4 +109,21 @@ def createUser(db:Session, user:UserSignUp):
 ##################################
 # Teams
 ##################################
+def createTeam(db:Session,team:Team_Create,current_user:CurrentActiveUserDependence):
+        """Creates new team in the database
 
+        Attributes : 
+        db : Database Session
+        team : Team_Create model containing all details of the team
+
+        Returns :
+            Team_Info model of the team if created successfully
+        """
+        insertValues = team.model_dump()
+        insertValues["team_lead_id"] = current_user.user_id
+        insertValues["created_by"] = current_user.user_id
+        insertValues["created_at"] = datetime.now(timezone.utc)
+        
+
+
+        

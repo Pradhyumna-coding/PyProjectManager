@@ -42,7 +42,7 @@ def add_team_member(team_id : str,member : Team_Members,db : DatabaseDependence,
     if test3 is None:
         raise HTTPException(status_code= 409,detail = "User already exists in the team")
 
-    """ test4 if role of current user is a admin"""
+    """ test4 if role of current user role is lead """
     
 
 
