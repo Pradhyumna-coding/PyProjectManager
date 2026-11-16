@@ -18,9 +18,14 @@ class Team_Info(BaseModel):
     team_lead_id : Annotated[str,Field(min_length = 1,max_length = 100)]
     description : Annotated[str,Field(min_length = 1,max_length = 1000)]
     created_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
+<<<<<<< HEAD
     created_by : Annotated[str, Field(())]
 
     # members : list[Team_Members_Info] = []
+=======
+    created_by : Annotated[str,Field()]
+    members : list[Team_Members_Info] = []
+>>>>>>> refs/remotes/origin/main
 
     
 class Team_Create(BaseModel):
@@ -51,7 +56,8 @@ class Team_Members_Info(Team_Members):
     
     """ allows reading of pydantic models using dot operator"""
     model_config = ConfigDict(from_attributes=True)
-    
-    joined_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
+
+    id : Annotated[str,Field()]
     team_id : Annotated[str,Field(min_length = 1,max_length = 100)]
+    joined_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
 
