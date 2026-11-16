@@ -1,9 +1,7 @@
-from pydantic import BaseModel
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from fastapi.security import OAuth2PasswordRequestForm
-from datetime import timedelta, timezone
-from sqlalchemy.orm import Session
+from datetime import timedelta
 
 from ..datamodels.user import User, UserSignUp, UserInternal
 from ..database.database import getUserByName, getDb, createUser

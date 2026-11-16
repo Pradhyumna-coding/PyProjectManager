@@ -20,7 +20,7 @@ class Team_Info(BaseModel):
     created_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
     created_by : Annotated[str, Field(())]
 
-    members : list[Team_Members_Info] = []
+    # members : list[Team_Members_Info] = []
 
     
 class Team_Create(BaseModel):

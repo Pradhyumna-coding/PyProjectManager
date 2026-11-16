@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
-from sqlalchemy import create_engine, select, insert
+from sqlalchemy import create_engine, select, insert, update
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from ..datamodels.user import User as UserPydantic
-from ..datamodels.user import UserSignUp, UserInternal
+from ..datamodels.user import UserSignUp, UserInternal, UserModify
 from dataschemas.user import User as UserDb
 from ..core.security import hashPassword
 from ..core.config import DATABASE_URL
@@ -73,7 +73,7 @@ def getUserByName(db:Session, username:str):
     if not userDb:
         return None
 
-    user = UserInternal.model_validate(userDb)
+    user = UserPydantic.model_validate(userDb)
 
     return user
 
@@ -103,6 +103,40 @@ def createUser(db:Session, user:UserSignUp):
 
     return UserPydantic(**insertValues)
 
+def modifyUser(db:Session, currentUser:UserPydantic, modifiedUser:UserModify):
+    """Modify given user details
+    
+    Attributes:
+        db : Database Session
+        user : User model containing user_id on which update happens
+        modifiedUser : UserModify containing the fields to update and None if they are not to be modified
+        
+    Returns:
+        Datamodels.user.User model containing updated user
+    """
+
+    updateValues =  modifiedUser.model_dump(exclude_none=True)
+    if not updateValues:
+        return currentUser
+
+    stmt = (update(UserDb).where(UserDb.user_id == currentUser.user_id)
+            .values(**updateValues).returning(UserDb))
+    updatedUser = db.scalar(stmt)
+    db.commit()
+
+    return UserPydantic.model_validate(updatedUser)
+
+def disableUser(db:Session, currentUser:UserPydantic,):
+    """Disable given user
+    
+    Attributes:
+        db : Database Session
+        user : User model containing user_id which has to be disabled
+    """
+    stmt = (update(UserDb).where(UserDb.user_id == currentUser.user_id)
+                .values({"disabled":True}).returning(UserDb))
+    db.scalar(stmt)
+    db.commit()
 
 ##################################
 # Teams
