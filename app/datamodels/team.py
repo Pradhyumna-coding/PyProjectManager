@@ -1,8 +1,10 @@
 from pydantic import BaseModel, Field, AwareDatetime, BeforeValidator
 from typing import Annotated
+from pydantic import ConfigDict
+from enum import Enum
+
 from ..core.config import ensure_utc
 from ..core.security import createUUID
-from pydantic import ConfigDict
 
 class Team_Info(BaseModel):
     """ Pydantic model for Team Full info """
@@ -16,21 +18,37 @@ class Team_Info(BaseModel):
     team_lead_id : Annotated[str,Field(min_length = 1,max_length = 100)]
     description : Annotated[str,Field(min_length = 1,max_length = 1000)]
     created_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
+<<<<<<< HEAD
     created_by : Annotated[str,Field()]
+=======
+    created_by : Annotated[str, Field(())]
+
+    members : list[Team_Members_Info] = []
+>>>>>>> refs/remotes/origin/main
 
     
 class Team_Create(BaseModel):
     """ Pydantic model for creating team """
-    
+
+    team_id : Annotated[str,Field(default_factory=createUUID)]
     team_name : Annotated[str,Field(min_length = 1,max_length = 100)]
     slug : Annotated[str,Field(min_length = 1,max_length = 100)]
     description : Annotated[str,Field(min_length = 1,max_length = 1000)]
 
+class TeamRole(str, Enum):
+    LEAD = "lead"
+    CONTRIBUTOR = "contributor"
+    READER =  "reader"
+    DEFAULT = "default"
+    
 class Team_Members(BaseModel):
     """ Pydantic model for adding team members """
-    
+
+    id : Annotated[str, Field()]
+    team_id : Annotated[str, Field()]
     user_id : Annotated[str,Field(min_length = 1,max_length = 100)]
-    role : Annotated[str,Field(min_length = 1,max_length = 50)]
+    role : Annotated[TeamRole,Field()]
+    joined_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
 
 class Team_Members_Info(Team_Members):
     """ Pydantic model for team members info """

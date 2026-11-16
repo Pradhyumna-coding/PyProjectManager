@@ -102,3 +102,9 @@ def createUser(db:Session, user:UserSignUp):
     db.commit()
 
     return UserPydantic(**insertValues)
+
+
+##################################
+# Teams
+##################################
+
