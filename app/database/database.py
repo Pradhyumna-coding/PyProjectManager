@@ -81,6 +81,39 @@ def getUserByName(db:Session, username:str):
 
     return user
 
+def getUsers(
+    db:Session, 
+    username :str|None,
+    email : str|None,
+    fullname : str|None,
+    n : int
+    ):
+    """Returns a list of User models applying given filters
+    
+    Attributes:
+        db: Database Session,
+        username : filter based on username
+        email : filter based on email
+        fullname : filter based on fullname
+        n : Max numbers of rows to return
+
+    Returns:
+        List of Datamodels.user.User models after applying given filters and None if nothing was found
+    """
+    
+    stmt = select(UserDb)
+
+    if username:
+        stmt = stmt.where(UserDb.username.ilike(f"{username}%"))
+    if email:
+        stmt = stmt.where(UserDb.email.ilike(f"{email}%"))
+    if fullname:
+        stmt = stmt.where(UserDb.fullname.ilike(f"{fullname}%"))
+
+    users = db.scalars(stmt.limit(n)).all()
+
+    return [UserPydantic.model_validate(user) for user in users]
+    
 
 def createUser(db:Session, user:UserSignUp):
     """Creates new account for user in database

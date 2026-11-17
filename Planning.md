@@ -140,15 +140,15 @@ team_members:
     joined_at
 
 projects:
-    id
-    name
+    project_id
+    project_name
     slug
     description
     is_private
     owner_user_id
     owner_team_id
     default_branch
-    create_at
+    created_at
     updated_at
 
 tasks:
@@ -167,3 +167,37 @@ tasks:
 
 # Folders
 - For Folder structure viewing use json structure
+
+## Folder structure representation
+
+```
+{
+    "root" : {
+        "id" : "root",
+        "name" : "Workspace",
+        "items" : [
+            {
+                "project_id": "",
+                "type": "internal",
+                "project_slug": "",
+                "project_name" : ""
+            },
+            {
+                "id": "item_102",
+                "type": "external",
+                "project_name": "",
+                "url": "https://github.com/fastapi/fastapi"
+            }
+        ],
+        "folders" : [
+            {
+                "id" : "",
+                "name" : "folder_name",
+                "items" : [],
+                "folders" : [],
+            }
+        ]
+
+    }
+}
+```
