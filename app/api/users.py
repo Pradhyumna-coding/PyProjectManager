@@ -1,17 +1,19 @@
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status, Body, Path
-from fastapi.security import OAuth2PasswordRequestForm
-from datetime import timedelta
+from typing import Annotated, Any
+from fastapi import APIRouter, Depends, HTTPException, status, Body, Path, Query
+import json
 
-from ..datamodels.user import User, UserModify
-from ..database.database import getUserByName, getUserById, modifyUser, disableUser
-from ..core.security import hashPassword, verifyPassword, createAccessToken, Token
+from ..datamodels.user import UserModify
+from ..database.database import *
+from ..core.config import *
 from .dependencies import *
 
 router = APIRouter(tags=['user'])
 
 UserIdDependence = Annotated[str, Path()]
 
+# Endpoints to get user details
+
+# Get user by user_id
 @router.get("users/id/{user_id}", status_code=status.HTTP_200_OK,
             response_model_exclude=["user_id"])
 def getUserId(
@@ -38,6 +40,7 @@ def getUserId(
 
     return userGet
 
+# Get user by username
 # users/id/{user_id} is defined above so that it is not taken as username here
 @router.get("users/{username}", status_code=status.HTTP_200_OK,
             response_model_exclude=["user_id"])
@@ -66,11 +69,40 @@ def getUserName(
     return userGet
 
 
-#TODO : get users by query parameters
-@router.get("users", status_code=status.HTTP_200_OK)
-def getUsers(user:CurrentActiveUserDependence, db:DatabaseDependence):
-    pass
 
+@router.get("users", status_code=status.HTTP_200_OK,
+            response_model_exclude=["user_id"])
+def getUsersFilter(
+    currentUser:CurrentActiveUserDependence, 
+    db:DatabaseDependence,
+    username : Annotated[str|None, Query()] = None,
+    email : Annotated[str|None, Query(pattern="@")] = None,
+    fullname : Annotated[str|None, Query()] = None,
+    n : Annotated[int, Query(le=10)] = 10
+    ):
+    """Get users details with queries
+    Filter the users using username, email, fullname
+    and get max of n users with n<=10
+
+    Attributes:
+        currentUser: Injected Current User by token
+        db: Injected Database Session,
+        username : Optional query to filter based on username
+        email : Optional query to filter based on email
+        fullname : Optional query to filter based on fullname
+        n : Max numbers of rows to return which can be maximum of 10
+
+    Returns:
+        List of `User`s with all their details
+    """
+
+    users = getUsers(db, username, email, fullname, n)
+
+    return users
+
+
+
+# Modify user details
 @router.patch("users/{user_id}", status_code=status.HTTP_200_OK,
               response_model_exclude=["user_id"])
 def patchUser(
@@ -104,6 +136,8 @@ def patchUser(
 
     return updatedUser
 
+
+# Manage user disabling and enabling
 @router.delete("users/{user_id}", status_code=status.HTTP_204_NO_CONTENT,)
 def patchUser(
     user_id:UserIdDependence,
@@ -132,4 +166,67 @@ def patchUser(
 
 #TODO : Manage enabling user
 
-#TODO : get folder structure
+
+# User Folder structure management
+
+# Get user folder structure
+@router.get("users/{user_id}/folders", status_code=status.HTTP_200_OK)
+def getFolderStructure(
+    user_id:UserIdDependence, 
+    currentUser:CurrentActiveUserDependence
+    ):
+    """Get the entire folder structure of the given user
+    Returns the entire json file containing the folders and links the user has created
+
+    Attributes:
+        user_id : user_id of the user whoose Folder structure is required
+        currentUser : Injected Current User by token
+
+    Returns:
+        Json of the folders and links
+
+    Raises:
+        HTTPException : 403 error if current user tries to access different users folders
+    """
+
+    # Check the user is deleting himself
+    if user_id != currentUser.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Current User cannot access other users folder structure"
+        )
+
+    userFilePath = BASE_USERS_FOLDER / f"user_{currentUser.user_id}.json"
+    with open(userFilePath, "r", encoding="utf-8") as file:
+        structure = json.load(file)
+
+    return structure
+
+# Update entire folder structure
+@router.put("users/{user_id}/folders", status_code=status.HTTP_200_OK)
+def putFolderStructure(
+    user_id:UserIdDependence, 
+    currentUser:CurrentActiveUserDependence,
+    structure : Annotated[dict[str, Any], Body()]
+    ):
+    """Change the entire folder structure of the given user
+
+    Attributes:
+        user_id : user_id of the user whoose Folder structure is to be changed
+        currentUser : Injected Current User by token
+        structure : New structure in Json format
+
+    Raises:
+        HTTPException : 403 error if current user tries to access different users folders
+    """
+
+    # Check the user is deleting himself
+    if user_id != currentUser.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Current User cannot access other users folder structure"
+        )
+
+    userFilePath = BASE_USERS_FOLDER / f"user_{currentUser.user_id}.json"
+    with open(userFilePath, "w", encoding="utf-8") as file:
+        json.dump(structure, file)

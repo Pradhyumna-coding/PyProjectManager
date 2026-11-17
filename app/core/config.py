@@ -2,6 +2,7 @@ from pydantic import AwareDatetime
 from datetime import datetime, timezone
 import os
 from dotenv import load_dotenv
+from pathlib import Path
 
 def ensure_utc(dt: datetime) -> datetime:
     """Makes sure all datetime used is in UTC timezone
@@ -26,3 +27,12 @@ ACCESS_TOKEN_EXPIRE_TIME = 30
 """Time for which the access token remains active"""
 
 DATABASE_URL = "sqlite:///./manager.db"
+
+# Folders
+BASE_PROJECT_FOLDER = Path(__file__).resolve().parent[2]
+STORAGE_FOLDER = BASE_PROJECT_FOLDER / "storage"
+BASE_USERS_FOLDER = STORAGE_FOLDER / "users"
+BASE_PROJECTS_FOLDER = STORAGE_FOLDER / "projects"
+
+BASE_USERS_FOLDER.mkdir(parents=True, exist_ok=True)
+BASE_PROJECTS_FOLDER.mkdir(parents=True, exist_ok=True)
