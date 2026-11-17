@@ -1,13 +1,11 @@
-from fastapi import Depends, Header, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from jwt.exceptions import InvalidTokenError
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 from typing import Annotated
-from pydantic import AwareDatetime
-from datetime import datetime, timezone, timedelta
 from sqlalchemy.orm import Session
+import uuid 
 
-from ..core.security import decodeAccessToken, Token, TokenData
-from ..core.config import ACCESS_TOKEN_EXPIRE_TIME
+from ..core.security import decodeAccessToken, TokenData
 from ..datamodels.user import User
 from ..database.database import getUserById, getDb
 
@@ -28,9 +26,9 @@ def getCurrentUser(token:Annotated[str, Depends(oauth2_scheme)],
         User model of the user from database if they exist and the token is valid
 
     Raises:
-        HTTPException : With 401 UNAUTHORIZED erorr if token cannnot be decoded or user_id or the user does not exist
-        HTTPException : With __ if the token is invalid.
-    
+        HTTPException : With 401 UNAUTHORIZED error 
+            if token cannnot be decoded, the user_id is invalid, user_id or the user does not exist.  
+        HTTPException : With 401 UNAUTHORIZED error - "Expired Token" if the token has expired.
     """
     credentialException = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -44,18 +42,19 @@ def getCurrentUser(token:Annotated[str, Depends(oauth2_scheme)],
         user_id =  data.get("sub") # sub stores the user_id, as per standard paractice
         expire_time = data.get("exp") # exp stores the time the token expires
 
-        if user_id is None or expire_time is None:
+        if user_id is None:  # We do not need to check exp time as it is managed by jwt.decode()
             raise credentialException
-        # Check if token expired
-        if datetime.now(timezone.utc) > expire_time:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Expired Token",
-                headers= {'WWW-Authenticate':"Bearer"}
-            )
+
+        user_id = str(uuid.UUID(user_id))
         
         tokenData = TokenData(user_id)
-    except InvalidTokenError: #If jwt is not able to decode token it will raise this error
+    except ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Expired Token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except (InvalidTokenError, ValueError): #If jwt is not able to decode token it will raise this error
         # We raise a more understandble error else it would just be a server error, it also makes sure our server does not crash
         raise credentialException 
 
