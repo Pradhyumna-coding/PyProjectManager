@@ -1,40 +1,63 @@
-from datetime import datetime, timezone
+from datetime import datetime
+from typing import Annotated
  
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
  
-from app.database.database import Base
+# Trimmed, 1-100 chars, letters/digits/space/dot/dash/underscore only.
+ProjectName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=100,
+        pattern=r"^[A-Za-z0-9 ._-]+$",
+    ),
+]
  
  
-def _utcnow() -> datetime:
-    """Return the current UTC time (used for created_at / updated_at)."""
-    return datetime.now(timezone.utc)
+class ProjectBase(BaseModel):
+    """Fields shared by create and read schemas."""
+ 
+    name: ProjectName
+    description: str = ""
+    is_private: bool = True
  
  
-class Project(Base):
-    
+class ProjectCreate(ProjectBase):
+    """Request body for POST /projects/createProject."""
  
-    __tablename__ = "projects"
  
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
-    slug: Mapped[str] = mapped_column(
-        String(120), unique=True, index=True, nullable=False
-    )
-    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    is_private: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    owner_user_id: Mapped[str | None] = mapped_column(
-        ForeignKey("users.user_id", ondelete="CASCADE"), index=True, nullable=True
-    )
-    owner_team_id: Mapped[str | None] = mapped_column(
-        ForeignKey("teams.id", ondelete="CASCADE"), index=True, nullable=True
-    )
-    default_branch: Mapped[str] = mapped_column(
-        String(100), default="main", nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_utcnow, nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
-    )
+class ProjectUpdate(BaseModel):
+    """Request body for PATCH /projects/{projectSlug}. All fields optional.
+ 
+    The slug is not editable: it is the URL and the repo folder name.
+    """
+ 
+    name: ProjectName | None = None
+    description: str | None = None
+    is_private: bool | None = None
+ 
+    @model_validator(mode="after")
+    def at_least_one_field(self):
+        """Reject an empty update and explicit nulls."""
+        sent = self.model_fields_set
+        if not sent:
+            raise ValueError("Send at least one field to update")
+        for field in sent:
+            if getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+        return self
+ 
+ 
+class ProjectRead(ProjectBase):
+    """Response body for a project."""
+ 
+    model_config = ConfigDict(from_attributes=True)
+ 
+    id: str
+    slug: str
+    owner_user_id: str | None
+    owner_team_id: str | None
+    default_branch: str
+    created_at: datetime
+    updated_at: datetime
