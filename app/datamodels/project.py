@@ -1,8 +1,10 @@
 from datetime import datetime
 from typing import Annotated
- 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
- 
+from pydantic import BaseModel, AwareDatetime, StringConstraints, model_validator, Field, BeforeValidator
+
+from ..core.config import ensure_utc
+from ..core.security import createUUID
+
 # Trimmed, 1-100 chars, letters/digits/space/dot/dash/underscore only.
 ProjectName = Annotated[
     str,
@@ -18,24 +20,42 @@ ProjectName = Annotated[
 class ProjectBase(BaseModel):
     """Fields shared by create and read schemas."""
  
-    name: ProjectName
-    description: str = ""
-    is_private: bool = True
+    project_name: ProjectName
+    description: Annotated[str, Field(min_length=1, max_length=1000)]
+    is_private: Annotated[bool, Field()] = True
+    owner_user_id: Annotated[str|None, Field()]
+    owner_team_id: Annotated[str|None, Field()]
+    slug : Annotated[str, Field()]
+
+
+    @model_validator(mode="after")
+    def verifyOwner(self):
+        """Verify that only one of `owner_user_id` or `owner_team_id` is defined"""
+
+        if self.owner_team_id and self.owner_user_id:
+            raise ValueError("Only one of owner_team_id or owner_user_id should be defined not both")
+        elif not (self.owner_user_id or self.owner_team_id):
+            raise ValueError("Only one of owner_team_id or owner_user_id should be defined , None defined")
  
  
 class ProjectCreate(ProjectBase):
     """Request body for POST /projects/createProject."""
- 
- 
+
+    project_id: Annotated[str, Field(default_factory=createUUID)]
+    default_branch : Annotated[str, Field(max_length=100)] = "main"
+
 class ProjectUpdate(BaseModel):
     """Request body for PATCH /projects/{projectSlug}. All fields optional.
  
     The slug is not editable: it is the URL and the repo folder name.
     """
  
-    name: ProjectName | None = None
-    description: str | None = None
-    is_private: bool | None = None
+    project_name: ProjectName | None = None
+    description: Annotated[str|None, Field(min_length=1, max_length=1000)] = None
+    is_private: Annotated[bool, Field()] = True
+    owner_user_id: Annotated[str|None, Field()] = None
+    owner_team_id: Annotated[str|None, Field()] = None
+    default_branch : Annotated[str|None, Field()] = None
  
     @model_validator(mode="after")
     def at_least_one_field(self):
@@ -47,17 +67,21 @@ class ProjectUpdate(BaseModel):
             if getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         return self
- 
+    
+    @model_validator(mode="after")
+    def verifyOwner(self):
+        """Verify that only one of `owner_user_id` or `owner_team_id` is defined"""
+
+        if self.owner_team_id and self.owner_user_id:
+            raise ValueError("Only one of owner_team_id or owner_user_id should be defined not both")
+        elif not (self.owner_user_id or self.owner_team_id):
+            raise ValueError("Only one of owner_team_id or owner_user_id should be defined , None defined")
+  
  
 class ProjectRead(ProjectBase):
     """Response body for a project."""
  
-    model_config = ConfigDict(from_attributes=True)
- 
-    id: str
-    slug: str
-    owner_user_id: str | None
-    owner_team_id: str | None
-    default_branch: str
-    created_at: datetime
-    updated_at: datetime
+    project_id: Annotated[str, Field()]
+    default_branch: Annotated[str, Field()]
+    created_at: Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
+    updated_at: Annotated[AwareDatetime, BeforeValidator(ensure_utc)]

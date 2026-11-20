@@ -7,21 +7,17 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
  
-from app.api.dependencies import getCurrentActiveUser
+from app.api.dependencies import *
 from app.core.security import createUUID
 from app.database import project_functions as crud  # -> app.database.database
-from app.database.database import getDb
-from app.database.dataschema.project import ProjectCreate, ProjectRead, ProjectUpdate
+from app.database.dataschemas.project import ProjectCreate, ProjectRead, ProjectUpdate
 from app.datamodels.project import Project
 from app.datamodels.user import User
 from app.services.git_service import get_tree_entries, init_bare_repo
  
 router = APIRouter(prefix="/projects", tags=["projects"])
+
  
-PROJECTS_DIR = FilePath("storage/projects")  # TODO: move to core/config.py
- 
-DbDep = Annotated[Session, Depends(getDb)]
-CurrentUser = Annotated[User, Depends(getCurrentActiveUser)]
 SlugPath = Annotated[str, Path(min_length=1, max_length=120, pattern=r"^[a-z0-9-]+$")]
  
  
@@ -83,7 +79,7 @@ def loadProject(
 @router.post(
     "/createProject", response_model=ProjectRead, status_code=status.HTTP_201_CREATED
 )
-def createProject(payload: ProjectCreate, db: DbDep, user: CurrentUser):
+def createProject(payload: ProjectCreate, db: DatabaseDependence, user: CurrentActiveUserDependence):
     """Create a project row and its bare git repo."""
     slug = makeSlug(payload.name)
     if crud.getProjectBySlug(db, slug) is not None:
@@ -99,7 +95,8 @@ def createProject(payload: ProjectCreate, db: DbDep, user: CurrentUser):
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not create the git repository"
         )
- 
+
+    #No need to create new model here give the payload to createProject and let it manage using dict
     project = Project(
         id=createUUID(),
         name=payload.name,
@@ -124,14 +121,14 @@ def createProject(payload: ProjectCreate, db: DbDep, user: CurrentUser):
  
  
 @router.get("/{projectSlug}", response_model=ProjectRead)
-def getProject(projectSlug: SlugPath, db: DbDep, user: CurrentUser):
+def getProject(projectSlug: SlugPath, db: DatabaseDependence, user: CurrentActiveUserDependence):
     """Return a project you own, or any public project."""
     return loadProject(db, projectSlug, user)
  
  
 @router.patch("/{projectSlug}", response_model=ProjectRead)
 def patchProject(
-    projectSlug: SlugPath, payload: ProjectUpdate, db: DbDep, user: CurrentUser
+    projectSlug: SlugPath, payload: ProjectUpdate, db: DatabaseDependence, user: CurrentActiveUserDependence
 ):
     """Update name, description and/or is_private (owner only)."""
     project = loadProject(db, projectSlug, user, need_owner=True)
@@ -146,7 +143,7 @@ def patchProject(
  
  
 @router.delete("/{projectSlug}", status_code=status.HTTP_204_NO_CONTENT)
-def deleteProject(projectSlug: SlugPath, db: DbDep, user: CurrentUser):
+def deleteProject(projectSlug: SlugPath, db: DatabaseDependence, user: CurrentActiveUserDependence):
     """Delete the project row, then its git repo (owner only)."""
     project = loadProject(db, projectSlug, user, need_owner=True)
     path = repoPath(project.slug)
@@ -161,7 +158,7 @@ def deleteProject(projectSlug: SlugPath, db: DbDep, user: CurrentUser):
  
  
 @router.get("/{projectSlug}/project-tree")
-def projectTree(projectSlug: SlugPath, db: DbDep, user: CurrentUser):
+def projectTree(projectSlug: SlugPath, db: DatabaseDependence, user: CurrentActiveUserDependence):
     
     project = loadProject(db, projectSlug, user)
     try:
