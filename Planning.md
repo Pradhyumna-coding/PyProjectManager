@@ -45,7 +45,7 @@ PyProjectManager/
     │   ├── tasks.py (Shivansh)
                 -Endpoints: createTask(projects/{projectSlug}/tasks/createTask), getTasks(projects/{projectSlug}/tasks) 
                 deleteTask(projects/{projectSlug}/tasks), patchTask(projects/{projectSlug}/tasks), 
-    │   └── git_http.py ()
+    │   └── git_http.py (Pradhyumna)
                 -Git endpoints: project/{projectSlug}.git/info/refs, project/{projectSlug}.git/info/git-upload-pack, project/{projectSlug}.git/info/git-receive-pack
     ├── core/
     │   ├── config.py
@@ -71,7 +71,7 @@ PyProjectManager/
     │   ├── project.py (Prajrumba)
     │   └── task.py (Shivansh)
     └── services/
-        └── git_service.py ()
+        └── git_service.py (Pradhyumna)
             - init_bare_repo, get_file_blob, get_commit_history, get_tree_entries
 
 <!-- 
@@ -183,10 +183,10 @@ tasks:
                 "project_name" : ""
             },
             {
-                "id": "item_102",
+                "id": "",
                 "type": "external",
                 "project_name": "",
-                "url": "https://github.com/fastapi/fastapi"
+                "url": ""
             }
         ],
         "folders" : [

@@ -26,7 +26,7 @@ You need to use uv for using pyproject.toml else install all libraries in it usi
 - pwdlib[argon2] : For password hashing
 - sqlalchemy : For SQL Object Relation Mapping
 - alembic : Database migration and incremental Schema Versioning
-- dulwhich : Python Git internal to manage commits, trees and more
+- pygit2 : To manage Pull requests and access file content in Python
 - python-dotenv : To read .env and access variables in it
 
 # Folder Structure
