@@ -152,7 +152,7 @@ projects:
     updated_at
 
 tasks:
-    id
+    task_id
     project_id (foreign key)
     title
     description

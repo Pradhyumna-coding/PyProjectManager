@@ -14,7 +14,7 @@ class Team(Base):
 
     
     team_name : Mapped[str] = mapped_column(String(100),nullable = False)
-    team_id : Mapped[str] = mapped_column(primary_key = True,index = True)
+    team_id : Mapped[str] = mapped_column(primary_key = True)
     team_lead_id : Mapped[str] = mapped_column(ForeignKey("users.user_id"),nullable = False)
     slug : Mapped[str] = mapped_column(String(100),nullable = False,unique = True)
     description : Mapped[str] = mapped_column(String(1000),nullable = False)
@@ -48,3 +48,5 @@ class Team_Member(Base):
     team: Mapped["Team"] = relationship(back_populates="members")
     user: Mapped["User"] = relationship(back_populates="memberships")
 
+
+    
