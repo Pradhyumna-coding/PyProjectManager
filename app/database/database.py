@@ -2,15 +2,19 @@ from datetime import datetime, timezone
 from sqlalchemy import create_engine, select, insert, update
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from ..core.security import hashPassword
+from ..core.config import DATABASE_URL
+# User Models
 from ..datamodels.user import User as UserPydantic
 from ..datamodels.user import UserSignUp, UserInternal, UserModify
 from dataschemas.user import User as UserDb
-from ..core.security import hashPassword
-from ..core.config import DATABASE_URL
+# Team Models
 from ..datamodels.team import *
-from ..api.dependencies import *
 from .dataschemas.team import Team as TeamDb
 from .dataschemas.team import Team_Member as Team_MemberDb
+# Project Models
+from ..datamodels.project import *
+from dataschemas.project import Project as ProjectDb
 
 
 engine = create_engine(
@@ -179,13 +183,27 @@ def disableUser(db:Session, currentUser:UserPydantic,):
 # Teams
 ##################################
 
-def check_team_lead(db : Session,team_id : str,current_user:CurrentActiveUserDependence):
+def check_team_lead(db : Session,team_id : str,current_user):
     """ checker function if logged in user is a team_lead"""
     
     if(db.get(TeamDb,team_id).team_lead_id != current_user.user_id):
             return False
     
     return True
+
+def getTeamRole(db:Session, teamId:str, userId:str):
+    stmt = (
+        select(Team_MemberDb.role)
+        .where(
+            Team_MemberDb.team_id == teamId,
+            Team_MemberDb.user_id == userId
+        )
+    )
+
+    role = db.scalar(stmt)
+
+    return role
+
 def getTeamById(db:Session,team_id : str):
     """ Gets back a team if team_id exist """
     test = team_id in db.get(TeamDb,team_id)
@@ -194,7 +212,7 @@ def getTeamById(db:Session,team_id : str):
     else:
         return test
 
-def createTeam(db:Session,team:Team_Create,current_user:CurrentActiveUserDependence):
+def createTeam(db:Session,team:Team_Create,current_user):
         """Creates new team in the database
 
         Attributes : 
@@ -214,7 +232,7 @@ def createTeam(db:Session,team:Team_Create,current_user:CurrentActiveUserDepende
         db.commit()
         return Team_Info(**insertValues)
 
-def addMember(team_id : str,db:Session,member : Team_Members_Add,current_user:CurrentActiveUserDependence):
+def addMember(db:Session,team_id : str,member : Team_Members_Add,current_user):
     """Add a new member in the team
     
     Attributes :
@@ -234,7 +252,7 @@ def addMember(team_id : str,db:Session,member : Team_Members_Add,current_user:Cu
     db.commit()
     return Team_Members_Info(**insertValues)
 
-def patchTeam(team_id : str,db : Session,team : Team_Info,current_user:CurrentActiveUserDependence):
+def patchTeam(db : Session,team_id : str,team : Team_Info,current_user):
     """Changes partial information about team returns the modified team """
     newTeam = team.model_dump(exclude_none=True)
 
@@ -244,7 +262,7 @@ def patchTeam(team_id : str,db : Session,team : Team_Info,current_user:CurrentAc
     db.commit()
     return updatedTeam
 
-def patchTeamMember(team_id : str,db:Session,member : Team_Members_Info):
+def patchTeamMember(db:Session,team_id : str,member : Team_Members_Info):
     """Changes partial information about team member and returns the modified team member"""
     newMember = member.model_dump(exclude_none=True)
 
@@ -255,4 +273,55 @@ def patchTeamMember(team_id : str,db:Session,member : Team_Members_Info):
     return updatedMember
 
 
+
+##################################
+# Projects
+##################################
+
+def getProjectBySlug(db:Session, projectSlug:str):
+    """Gives Project from database matching given slug
+
+    Attributes:
+        db : Database Session
+        projectSlug: Unique Project Slug to be searched
     
+    Returns:
+        ProjectRead model of the project in database 
+    """
+    stmt = select(ProjectDb).where(ProjectDb.slug == projectSlug)
+    projectDb = db.scalar(stmt)
+    if not projectDb:
+        return None
+
+    project = ProjectRead.model_validate(projectDb)
+
+    return project
+
+def getProjectById(db:Session, projectId:str):
+    """Gives Project from database matching given id
+
+    Attributes:
+        db : Database Session
+        projectId: Id in the database of the Project to be searched
+    
+    Returns:
+        ProjectRead model of the project in database 
+    """
+    stmt = select(ProjectDb).where(ProjectDb.project_id == projectId)
+    projectDb = db.scalar(stmt)
+    if not projectDb:
+        return None
+
+    project = ProjectRead.model_validate(projectDb)
+
+    return project
+
+
+
+
+
+##################################
+# Tasks
+##################################
+
+
