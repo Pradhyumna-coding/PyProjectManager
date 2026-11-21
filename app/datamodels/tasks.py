@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, AwareDatetime, BeforeValidator
+from pydantic import BaseModel, Field, AwareDatetime, BeforeValidator, ConfigDict
 from typing import Annotated
 from enum import Enum
 
@@ -15,6 +15,8 @@ class TaskPriority(str,Enum):
     LOW="low"
 
 class TaskCreate(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     task_id:Annotated[str,Field(default_factory=createUUID)]
     project_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
     title:Annotated[str,Field(min_lenght=1,max_lenght=100)]
@@ -24,6 +26,8 @@ class TaskCreate(BaseModel):
     status : Annotated[TaskStatus, Field()]
 
 class Task(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     task_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
     project_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
     title:Annotated[str,Field(min_lenght=1,max_lenght=100)]
@@ -36,8 +40,10 @@ class Task(BaseModel):
     status : Annotated[TaskStatus, Field()]
 
 class TaskModify(BaseModel):
-    title:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    description:Annotated[str,Field(min_lenght=1,maxlenght=1000)]
-    assigned_to:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    priority : Annotated[TaskPriority, Field()]
-    status : Annotated[TaskStatus, Field()]
+    model_config = ConfigDict(from_attributes=True)
+
+    title:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
+    description:Annotated[str|None,Field(min_lenght=1,maxlenght=1000)] = None
+    assigned_to:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
+    priority : Annotated[TaskPriority|None, Field()] = None
+    status : Annotated[TaskStatus|None, Field()] = None

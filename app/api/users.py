@@ -1,5 +1,5 @@
 from typing import Annotated, Any
-from fastapi import APIRouter, Depends, HTTPException, status, Body, Path, Query
+from fastapi import APIRouter, HTTPException, status, Body, Path, Query
 import json
 
 from ..datamodels.user import UserModify
@@ -14,8 +14,8 @@ UserIdDependence = Annotated[str, Path()]
 # Endpoints to get user details
 
 # Get user by user_id
-@router.get("users/id/{user_id}", status_code=status.HTTP_200_OK,
-            response_model_exclude=["user_id"])
+@router.get("/users/id/{user_id}", status_code=status.HTTP_200_OK, response_model=User,
+            response_model_exclude=["hashed_password"])
 def getUserId(
     user_id:UserIdDependence, 
     user:CurrentActiveUserDependence, # We need the user to be logged in before checking others' details
@@ -42,8 +42,8 @@ def getUserId(
 
 # Get user by username
 # users/id/{user_id} is defined above so that it is not taken as username here
-@router.get("users/{username}", status_code=status.HTTP_200_OK,
-            response_model_exclude=["user_id"])
+@router.get("/users/{username}", status_code=status.HTTP_200_OK, response_model=User,
+            response_model_exclude=["user_id", "hashed_password"])
 def getUserName(
     username:Annotated[str, Path()], 
     user:CurrentActiveUserDependence, 
@@ -70,8 +70,8 @@ def getUserName(
 
 
 
-@router.get("users", status_code=status.HTTP_200_OK,
-            response_model_exclude=["user_id"])
+@router.get("/users", status_code=status.HTTP_200_OK, response_model=list[User],
+            response_model_exclude=[ "hashed_password"])
 def getUsersFilter(
     currentUser:CurrentActiveUserDependence, 
     db:DatabaseDependence,
@@ -103,8 +103,8 @@ def getUsersFilter(
 
 
 # Modify user details
-@router.patch("users/{user_id}", status_code=status.HTTP_200_OK,
-              response_model_exclude=["user_id"])
+@router.patch("/users/{user_id}", status_code=status.HTTP_200_OK, response_model=User,
+            response_model_exclude=["hashed_password"])
 def patchUser(
     user_id:UserIdDependence,
     modifiedUser : Annotated[UserModify, Body()],
@@ -138,7 +138,7 @@ def patchUser(
 
 
 # Manage user disabling and enabling
-@router.delete("users/{user_id}", status_code=status.HTTP_204_NO_CONTENT,)
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT,)
 def patchUser(
     user_id:UserIdDependence,
     currentUser:CurrentActiveUserDependence, 
@@ -170,7 +170,7 @@ def patchUser(
 # User Folder structure management
 
 # Get user folder structure
-@router.get("users/{user_id}/folders", status_code=status.HTTP_200_OK)
+@router.get("/users/{user_id}/folders", status_code=status.HTTP_200_OK)
 def getFolderStructure(
     user_id:UserIdDependence, 
     currentUser:CurrentActiveUserDependence
@@ -203,7 +203,7 @@ def getFolderStructure(
     return structure
 
 # Update entire folder structure
-@router.put("users/{user_id}/folders", status_code=status.HTTP_200_OK)
+@router.put("/users/{user_id}/folders", status_code=status.HTTP_200_OK)
 def putFolderStructure(
     user_id:UserIdDependence, 
     currentUser:CurrentActiveUserDependence,

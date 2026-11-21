@@ -1,6 +1,5 @@
-from datetime import datetime
 from typing import Annotated
-from pydantic import BaseModel, AwareDatetime, StringConstraints, model_validator, Field, BeforeValidator
+from pydantic import BaseModel, AwareDatetime, StringConstraints, model_validator, Field, BeforeValidator, ConfigDict
 
 from ..core.config import ensure_utc
 from ..core.security import createUUID
@@ -19,6 +18,7 @@ ProjectName = Annotated[
  
 class ProjectBase(BaseModel):
     """Fields shared by create and read schemas."""
+    model_config = ConfigDict(from_attributes=True)
  
     project_name: ProjectName
     description: Annotated[str, Field(min_length=1, max_length=1000)]
@@ -40,6 +40,7 @@ class ProjectBase(BaseModel):
  
 class ProjectCreate(ProjectBase):
     """Request body for POST /projects/createProject."""
+    model_config = ConfigDict(from_attributes=True)
 
     project_id: Annotated[str, Field(default_factory=createUUID)]
     default_branch : Annotated[str, Field(max_length=100)] = "main"
@@ -49,6 +50,7 @@ class ProjectUpdate(BaseModel):
  
     The slug is not editable: it is the URL and the repo folder name.
     """
+    model_config = ConfigDict(from_attributes=True)
  
     project_name: ProjectName | None = None
     description: Annotated[str|None, Field(min_length=1, max_length=1000)] = None
@@ -80,6 +82,7 @@ class ProjectUpdate(BaseModel):
  
 class ProjectRead(ProjectBase):
     """Response body for a project."""
+    model_config = ConfigDict(from_attributes=True)
  
     project_id: Annotated[str, Field()]
     default_branch: Annotated[str, Field()]
