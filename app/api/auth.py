@@ -15,7 +15,8 @@ router = APIRouter(tags=['auth'])
 
 def authenticateUser(username, password, db:DatabaseDependence):
     """Authenticates user with username and password
-
+    If the user is diabled or does not exists it returns False
+    
     Attributes:
         username : username of the user
         password : password entered by the user

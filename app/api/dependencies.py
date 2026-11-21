@@ -1,13 +1,16 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, HTTPException, status, Path, Request
+from fastapi.security import OAuth2PasswordBearer, HTTPBasic, HTTPBasicCredentials
 from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 from typing import Annotated
 from sqlalchemy.orm import Session
 import uuid 
 
 from ..core.security import decodeAccessToken, TokenData
+from ..database.database import getUserById, getDb, getProjectBySlug, getTeamRole
+from .auth import authenticateUser
 from ..datamodels.user import User
-from ..database.database import getUserById, getDb
+from ..datamodels.project import ProjectRead
+from ..datamodels.team import TeamRole
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/token")
 
@@ -87,3 +90,93 @@ def getCurrentActiveUser(user:CurrentUserDependence):
     return user
 CurrentActiveUserDependence = Annotated[User,Depends(getCurrentActiveUser)]
 """Dependency Injection for injection the User into a function only if he is active"""
+
+def getProjectDep(projectSlug:Annotated[str, Path()]):
+    """Function to inject the project from project slug in url path
+    
+    Attributes:
+        projectSlug : Project slug of project to search for
+        
+    Returns:
+        ProjectRead model of the project in the database
+        
+    Raises:
+        HTTPException : With 404 Not found error if the project does not exist
+    """
+
+
+    project = getProjectBySlug(projectSlug)
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+
+    return project
+ProjectDependence = Annotated[ProjectRead, Depends(getProjectDep)]
+"""Depedency Injection for injecting the project from project slug in url"""
+
+
+
+httpSecurity =  HTTPBasic(auto_error=False)
+
+async def getGitUser(request:Request):
+    """Authenticator for git users.\n
+    This is used when user uses `git` to communicate with the server as git does not use JWT tokens.\n
+    `git` uses HTTP Basics to send the user and password that is verified.
+    However if the username or password are wrong or do not exist it raises an HTTP Exception with "WWW-Authenticate" header so that git can ask user to login.\n
+    We use fastApi's HTTPBasic to parse the raw request and give the credentials
+
+
+    Attributes:
+        request : The raw request sent to the server
+
+    Returns:
+        User model containg all the details of the user
+
+    Raises:
+        HTTPException:  With 401 UNAUTHORIZED error if the username or password are wrong    
+    """
+
+    credentials = await httpSecurity(request)
+
+    user = authenticateUser(credentials.username, credentials.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password",
+            headers={"WWW-Authenticate": 'Basic realm="Git"'} #Specific header required to tell git to ask user to login
+        )
+
+    return user
+CurrentGitUserDependence = Annotated[User, Depends(getGitUser)]
+"""Dependency Injection for Injecting user from Git header"""
+
+def getUserProjectAccess(db:Session, project:ProjectRead, userId:str):
+    """Function to get a user's level of access to a project. \n
+    Returns a tuple containing if the user has access and the access level.\n
+    If the project is owned by the user returns (True, `TeamRole.LEAD`).
+    If the project is owned by a team returns the access and team role of the user.
+    
+    Attributes:
+        db : Database session
+        project : The project of which access has to be accessed
+        userId : User id of the user 
+
+    Returns:
+        Tuple (hasAccess, teamRole)\n
+        If the user does not have access gives (False, `TeamRole.DEFAULT`).
+    """
+
+    if project.owner_user_id:
+        if (project.owner_user_id==userId):
+            return (True, TeamRole.LEAD)
+        else:
+            return (False, TeamRole.DEFAULT)
+
+    userRole = getTeamRole(db, project.owner_team_id, userId)
+    if not userRole:
+        return (False, TeamRole.DEFAULT)
+    else:
+        return (True, userRole)
+    

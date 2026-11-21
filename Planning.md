@@ -26,8 +26,8 @@ PyProjectManager/
     ├── main.py (Brindavan)
         -app, middleware, health, status endpoint
     ├── api/
-    │   ├── dependencies.py 
-                -Functions:  getCurrentUser, getCurrentActiveUser, (checkProjectPrivate, getUserProjectAccess, (Shivansh) )
+    │   ├── dependencies.py (Pradhyumna)
+                -Functions:  getCurrentUser, getCurrentActiveUser, checkProjectPrivate, getUserProjectAccess,
                     Seperate checkers for git
     │   ├── auth.py (Pradhyumna) - Done
                 -Endpoints : login(users/login), SignUp(users/signup), Token Generator,
@@ -46,7 +46,7 @@ PyProjectManager/
                 -Endpoints: createTask(projects/{projectSlug}/tasks/createTask), getTasks(projects/{projectSlug}/tasks) 
                 deleteTask(projects/{projectSlug}/tasks), patchTask(projects/{projectSlug}/tasks), 
     │   └── git_http.py (Pradhyumna)
-                -Git endpoints: project/{projectSlug}.git/info/refs, project/{projectSlug}.git/info/git-upload-pack, project/{projectSlug}.git/info/git-receive-pack
+                -Git endpoints: repos/{projectSlug}.git/info/refs, repos/{projectSlug}.git/info/git-upload-pack, repos/{projectSlug}.git/info/git-receive-pack
     ├── core/
     │   ├── config.py
             Globals : SECRET_KEY, ALGORITHM, ACCESS_TOKEN_LIMIT, DATABASE_URL
