@@ -15,6 +15,10 @@ from .dataschemas.team import Team_Member as Team_MemberDb
 # Project Models
 from ..datamodels.project import *
 from dataschemas.project import Project as ProjectDb
+# Task Models
+from ..datamodels.tasks import TaskCreate, TaskModify, TaskStatus, TaskPriority
+from ..datamodels.tasks import Task as TaskPydantic
+from dataschemas.task import Task as TaskDb
 
 
 engine = create_engine(
@@ -323,5 +327,7 @@ def getProjectById(db:Session, projectId:str):
 ##################################
 # Tasks
 ##################################
+
+
 
 
