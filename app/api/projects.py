@@ -14,6 +14,7 @@ from app.database.dataschemas.project import ProjectCreate, ProjectRead, Project
 from app.datamodels.project import Project
 from app.datamodels.user import User
 from app.services.git_service import get_tree_entries, init_bare_repo
+from app.core.config import BASE_PROJECTS_FOLDER
  
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -44,7 +45,7 @@ def makeSlug(name: str) -> str:
  
 def repoPath(slug: str) -> FilePath:
     """Return the bare repo path: storage/projects/<slug>.git."""
-    return PROJECTS_DIR / f"{slug}.git"
+    return BASE_PROJECTS_FOLDER / f"{slug}.git"
  
  
 def loadProject(

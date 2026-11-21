@@ -20,8 +20,9 @@ router = APIRouter(tags=["teams"])
 
 """ creating team by giving some team_info and returns response in team_info model """
 @router.post("/teams/",response_model=Team_Info,status_code=201,description="team successfully created")
-def create_team(body: Annotated[Team_Create, Body()]):
-    new_team = createTeam(body)
+def create_team(db:DatabaseDependence,
+                body: Annotated[Team_Create, Body()], current_user:CurrentActiveUserDependence):
+    new_team = createTeam(db, body, current_user)
     return new_team
 
 
@@ -37,7 +38,7 @@ def add_team_member(team_id : str,member : Team_Members,db : DatabaseDependence,
         raise HTTPException(status_code= 403,detail = "access denied")
     
     """ test2 checks if team_id exists"""
-    test2 = getTeamById(team_id)
+    test2 = getTeamById(db, team_id)
     if test2 is None:
         raise HTTPException(status_code = 404,detail = "team_id is not present")
     
@@ -55,7 +56,7 @@ def add_team_member(team_id : str,member : Team_Members,db : DatabaseDependence,
 
     """ all checks done now to add the team_member into the database we call a function """
 
-    new_member = addMember(team_id,member)
+    new_member = addMember(db, team_id, member, current_user)
     
     return new_member
 
@@ -92,25 +93,26 @@ def get_team_user_info(team_id : str,user_id : str,db : DatabaseDependence):
 @router.patch("/teams/{team_id}",status_code=200,response_model=Team_Info,description="Success")
 def patch_team(team_id : str,team: Team_Info,current_user : CurrentActiveUserDependence,db:Session):
     """ first checks if he is the team lead """
-    test = check_team_lead(team_id)
+    test = check_team_lead(db, team_id, current_user)
     if not test:
         raise HTTPException(status_code=403,detail="access denied")
 
     """ now sends request the function """
-    patchTeam(team_id,team)
+    patchTeam(db,team_id,team, current_user)
     return
 
 """ to change team_member related info """
 @router.patch("/teams/{team_id}",status_code= 200,response_model=Team_Members_Info,description="Success")
-def patch_team_member(member : Team_Members_Info,team_id : str,user_id : str,):
+def patch_team_member(member : Team_Members_Info,team_id : str,
+                      db:DatabaseDependence, current_user:CurrentActiveUserDependence):
     
     """ first checks if he is the team lead"""
-    test = check_team_lead(team_id)
+    test = check_team_lead(db, team_id, current_user)
     if not test:
         raise HTTPException(status_code=403,detail="access denied")
 
     """ now sends request to the function"""
-    patchTeamMember(team_id,member)
+    patchTeamMember(db, team_id,member)
 
 ##################################
 # Delete
