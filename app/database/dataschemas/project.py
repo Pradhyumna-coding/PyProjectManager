@@ -1,14 +1,13 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
  
-from app.database.database import Base
+from app.database.dataschemas.base import Base
  
  
 def _utcnow() -> datetime:
     """Return the current UTC time (used for created_at / updated_at)."""
     return datetime.now(timezone.utc)
- 
  
 class Project(Base):
     
@@ -26,7 +25,7 @@ class Project(Base):
         ForeignKey("users.user_id", ondelete="CASCADE"), index=True, nullable=True
     )
     owner_team_id: Mapped[str | None] = mapped_column(
-        ForeignKey("teams.id", ondelete="CASCADE"), index=True, nullable=True
+        ForeignKey("teams.team_id", ondelete="CASCADE"), index=True, nullable=True
     )
     default_branch: Mapped[str] = mapped_column(
         String(100), default="main", nullable=False

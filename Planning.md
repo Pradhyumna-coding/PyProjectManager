@@ -26,16 +26,16 @@ PyProjectManager/
     ├── main.py (Brindavan)
         -app, middleware, health, status endpoint
     ├── api/
-    │   ├── dependencies.py (Pradhyumna)
-                -Functions:  getCurrentUser, getCurrentActiveUser, checkProjectPrivate, getUserProjectAccess,
-                    Seperate checkers for git
+    │   ├── dependencies.py (Pradhyumna) - Done
+                -Functions:  *getCurrentUser, *getCurrentActiveUser,*getUserProjectAccess,
+                *getGitUser
     │   ├── auth.py (Pradhyumna) - Done
                 -Endpoints : login(users/login), SignUp(users/signup), Token Generator,
-    │   ├── users.py (Pradhyumna)
+    │   ├── users.py (Pradhyumna) - Done
                 -Endpoints: *getUserId(users/id/{userId}), *getUserName(users/{username}),
                 *deleteUser(users/{userId}), *patchUser(users/{userId}), 
-                    getFolderStructure(users/{userId}/folders)
-    │   ├── teams.py (Brindavan)
+                    *getFolderStructure(users/{userId}/folders), *pathFolderStructure(users/{userId}/folders)
+    │   ├── teams.py (Brindavan) - Done
                 -Endpoints: createTeam(users/{userId}/createTeam),postTeam("/teams/"),getTeam(teams/{teamId}), deleteTeam(teams/{teamId}), patchTeam(teams/{teamId}), 
                 getTeamMembers(teams/{teamId}/members), modifyTeamMembers(teams/{teamId}/members/modify), addTeamMembers(teams/{teamId}/members/add)
     │   ├── projects.py (Prajrumba)
@@ -45,7 +45,7 @@ PyProjectManager/
     │   ├── tasks.py (Shivansh)
                 -Endpoints: createTask(projects/{projectSlug}/tasks/createTask), getTasks(projects/{projectSlug}/tasks) 
                 deleteTask(projects/{projectSlug}/tasks), patchTask(projects/{projectSlug}/tasks), 
-    │   └── git_http.py (Pradhyumna)
+    │   └── git_http.py (Pradhyumna) - Done
                 -Git endpoints: repos/{projectSlug}.git/info/refs, repos/{projectSlug}.git/info/git-upload-pack, repos/{projectSlug}.git/info/git-receive-pack
     ├── core/
     │   ├── config.py
@@ -152,7 +152,7 @@ projects:
     updated_at
 
 tasks:
-    id
+    task_id
     project_id (foreign key)
     title
     description

@@ -31,13 +31,13 @@ async def verifyGitAccess(
         `None` if the request needs no authorization or User object containing info about the git user
 
     Raises:
-        HTTPException : With 401 UNAUTHORIZED error if the user is trying to access a project that he has no access to,
+        HTTPException : With 403 FORBIDDEN error if the user is trying to access a project that he has no access to,
             or the user tried to push to a project where their role is only READER
     """
 
 
     unauthorizedException = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
+        status_code=status.HTTP_403_FORBIDDEN,
         detail="Current User does not have access to Project"
     )
 

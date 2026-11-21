@@ -29,7 +29,7 @@ ACCESS_TOKEN_EXPIRE_TIME = 30
 DATABASE_URL = "sqlite:///./manager.db"
 
 # Folders
-BASE_FOLDER:Path = Path(__file__).resolve().parent[2]
+BASE_FOLDER:Path = Path(__file__).resolve().parents[2]
 STORAGE_FOLDER:Path = BASE_FOLDER / "storage"
 BASE_USERS_FOLDER:Path = STORAGE_FOLDER / "users"
 BASE_PROJECTS_FOLDER:Path = STORAGE_FOLDER / "projects"
