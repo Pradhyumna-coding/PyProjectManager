@@ -1,24 +1,24 @@
 from datetime import datetime, timezone
 from sqlalchemy import create_engine, select, insert, update
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from ..core.security import hashPassword
 from ..core.config import DATABASE_URL
 # User Models
 from ..datamodels.user import User as UserPydantic
 from ..datamodels.user import UserSignUp, UserInternal, UserModify
-from dataschemas.user import User as UserDb
+from .dataschemas.user import User as UserDb
 # Team Models
 from ..datamodels.team import *
 from .dataschemas.team import Team as TeamDb
 from .dataschemas.team import Team_Member as Team_MemberDb
 # Project Models
 from ..datamodels.project import *
-from dataschemas.project import Project as ProjectDb
+from .dataschemas.project import Project as ProjectDb
 # Task Models
 from ..datamodels.tasks import TaskCreate, TaskModify, TaskStatus, TaskPriority
 from ..datamodels.tasks import Task as TaskPydantic
-from dataschemas.task import Task as TaskDb
+from .dataschemas.task import Task as TaskDb
 
 
 engine = create_engine(
@@ -29,9 +29,6 @@ engine = create_engine(
 
 SessionLocal = sessionmaker(autoflush=False, autocommit=False, bind=engine)
 
-class Base(DeclarativeBase):
-    """Base Class for all sqlalchemy schemas"""
-    pass
 
 def getDb():
     """Gives the local database session for any database task

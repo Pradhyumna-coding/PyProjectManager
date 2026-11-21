@@ -1,11 +1,9 @@
-from ..database import Base
-from sqlalchemy import String, Boolean, DateTime, ForeignKey, Enum
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime,timezone
+from app.database.dataschemas.base import Base
+from sqlalchemy import String, DateTime, ForeignKey, Enum
+from sqlalchemy.orm import Mapped, mapped_column
+from datetime import datetime
 
-from ...core.security import createUUID
 from ...datamodels.team import TeamRole
-from user import User
 
 class Team(Base):
     """ teams table schema for sql lite """

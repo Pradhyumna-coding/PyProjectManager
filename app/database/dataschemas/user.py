@@ -1,10 +1,7 @@
-from ..database import Base
-from sqlalchemy import String, Boolean, DateTime, and_
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime,timezone
-
-from team import Team_Member, Team
-from ...datamodels.team import TeamRole
+from app.database.dataschemas.base import Base
+from sqlalchemy import String, Boolean, DateTime
+from sqlalchemy.orm import Mapped, mapped_column
+from datetime import datetime
 
 
 class User(Base):
