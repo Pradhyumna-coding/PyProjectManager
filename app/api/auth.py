@@ -2,47 +2,29 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from fastapi.security import OAuth2PasswordRequestForm
 from datetime import timedelta
+import json
 
-from ..datamodels.user import User, UserSignUp, UserInternal
-from ..database.database import getUserByName, getDb, createUser
-from ..core.security import hashPassword, verifyPassword, createAccessToken, Token
-from ..core.config import ACCESS_TOKEN_EXPIRE_TIME
+from ..datamodels.user import User, UserSignUp
+from ..database.database import getUserByName, createUser
+from ..core.security import createAccessToken, Token
+from ..core.config import ACCESS_TOKEN_EXPIRE_TIME, BASE_USERS_FOLDER
 from .dependencies import *
 
 
 
 router = APIRouter(tags=['auth'])
-
-def authenticateUser(username, password, db:DatabaseDependence):
-    """Authenticates user with username and password
-    If the user is diabled or does not exists it returns False
-    
-    Attributes:
-        username : username of the user
-        password : password entered by the user
-        db : Injected Database
-
-    Returns:
-        UserInternal of the user if user exists, is active and the password is correct else returns False
-    
-    """
-    user = getUserByName(db, username)
-    if user is None or user.disabled:
-        verifyPassword(password,"") # Run password hashing even if it is wrong to prevent Timing Attacks
-        return False
-    if not verifyPassword(password, user.hashed_password):
-        return False
-
-    return user
         
 
-
-@router.get("/token")
-def getAccessToken(formData:Annotated[OAuth2PasswordRequestForm, Depends()]):
+@router.post("/token")
+def getAccessToken(
+    formData:Annotated[OAuth2PasswordRequestForm, Depends()],
+    db:DatabaseDependence
+    ):
     """Creates a login token for the user 
     
     Attributes:
         formData : Dependency Injection of the Form data passed over header
+        db: Injected database
 
     Returns:
         Token with the access token created and bearer as token type as this uses JWT which is stateless
@@ -50,7 +32,7 @@ def getAccessToken(formData:Annotated[OAuth2PasswordRequestForm, Depends()]):
     Raises:
         HTTPException:  With 401 UNAUTHORIZED Error if the user does not exist on the database
     """
-    user = authenticateUser(formData.username, formData.password)
+    user = authenticateUser(db, formData.username, formData.password)
 
     if not user:
         raise HTTPException(
@@ -59,10 +41,10 @@ def getAccessToken(formData:Annotated[OAuth2PasswordRequestForm, Depends()]):
             headers={"WWW-Authenticate":"Bearer"}
         )
     accessToken = createAccessToken(
-        {"sub":user.user_id},timedelta(minutes=ACCESS_TOKEN_EXPIRE_TIME) 
+        {"sub":str(user.user_id)},timedelta(minutes=ACCESS_TOKEN_EXPIRE_TIME) 
     )
 
-    return Token(accessToken, token_type="bearer")
+    return Token(access_token=accessToken, token_type="bearer")
 
 
 @router.post("/users/signup", response_model_exclude=["password"]
@@ -80,6 +62,8 @@ def signUp(user:Annotated[UserSignUp, Body()],
     """
 
     #TODO : Accept username and password seperately using OAuth2PasswordRequestForm
+
+    #TODO :  manage details of user not being unique such as email
     
     # Make sure the user does not exist using username as usedId will be newly created
     existingUser = getUserByName(db, user.username)
@@ -91,11 +75,24 @@ def signUp(user:Annotated[UserSignUp, Body()],
 
     createdUser = createUser(db, user)
 
+    # Create the json file that stores the folder structure of the user
+    userFilePath = BASE_USERS_FOLDER / f"user_{createdUser.user_id}.json"
+    structure = {
+        "root" : {
+            "id" : "root",
+            "name" : "Workspace",
+            "items" : [],
+            "folders" : []
+        }
+    }
+    with open(userFilePath, "w", encoding="utf-8") as file:
+        json.dump(structure, file) 
+
     accessToken = createAccessToken(
         {"sub":createdUser.user_id},timedelta(minutes=ACCESS_TOKEN_EXPIRE_TIME) 
     )
 
-    return Token(accessToken, token_type="bearer")
+    return Token(access_token=accessToken, token_type="bearer")
 
     
 

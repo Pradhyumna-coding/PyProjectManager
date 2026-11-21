@@ -5,9 +5,8 @@ from typing import Annotated
 from sqlalchemy.orm import Session
 import uuid 
 
-from ..core.security import decodeAccessToken, TokenData
-from ..database.database import getUserById, getDb, getProjectBySlug, getTeamRole
-from .auth import authenticateUser
+from ..core.security import decodeAccessToken, TokenData, verifyPassword
+from ..database.database import getUserByName, getUserById, getDb, getProjectBySlug, getTeamRole, getUserHashedPassword
 from ..datamodels.user import User
 from ..datamodels.project import ProjectRead
 from ..datamodels.team import TeamRole
@@ -16,6 +15,30 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/token")
 
 DatabaseDependence = Annotated[Session, Depends(getDb)]
 """Dependency Injection for injecting the database into a function"""
+
+def authenticateUser(db, username, password):
+    """Authenticates user with username and password
+    If the user is diabled or does not exists it returns False
+    
+    Attributes:
+        username : username of the user
+        password : password entered by the user
+        db : Injected Database
+
+    Returns:
+        UserInternal of the user if user exists, is active and the password is correct else returns False
+    
+    """
+    user = getUserByName(db, username)
+    if user is None or user.disabled:
+        verifyPassword(password,"") # Run password hashing even if it is wrong to prevent Timing Attacks
+        return False
+    
+    hashedPassword = getUserHashedPassword(db, user.user_id)
+    if not verifyPassword(password, hashedPassword):
+        return False
+
+    return user
 
 def getCurrentUser(token:Annotated[str, Depends(oauth2_scheme)], 
                    db:DatabaseDependence):
@@ -50,7 +73,7 @@ def getCurrentUser(token:Annotated[str, Depends(oauth2_scheme)],
 
         user_id = str(uuid.UUID(user_id))
         
-        tokenData = TokenData(user_id)
+        tokenData = TokenData(user_id=user_id)
     except ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -120,7 +143,7 @@ ProjectDependence = Annotated[ProjectRead, Depends(getProjectDep)]
 
 httpSecurity =  HTTPBasic(auto_error=False)
 
-async def getGitUser(request:Request):
+async def getGitUser(db:DatabaseDependence,request:Request):
     """Authenticator for git users.\n
     This is used when user uses `git` to communicate with the server as git does not use JWT tokens.\n
     `git` uses HTTP Basics to send the user and password that is verified.
@@ -140,7 +163,7 @@ async def getGitUser(request:Request):
 
     credentials = await httpSecurity(request)
 
-    user = authenticateUser(credentials.username, credentials.password)
+    user = authenticateUser(db,credentials.username, credentials.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

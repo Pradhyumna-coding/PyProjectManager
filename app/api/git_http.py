@@ -47,11 +47,11 @@ async def verifyGitAccess(
             return None
         else:
             #TODO : Allow push(check type is pack) only to non default branch
-            currentUser = await getGitUser(request)
+            currentUser = await getGitUser(db, request)
             return currentUser
     else:
         # Check for login and then check for project access
-        currentUser = await getGitUser(request)
+        currentUser = await getGitUser(db, request)
         hasAccess, userRole = getUserProjectAccess(db, project, currentUser.user_id)
 
         if not hasAccess:

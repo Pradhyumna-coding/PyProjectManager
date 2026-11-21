@@ -23,7 +23,7 @@ from .dataschemas.task import Task as TaskDb
 
 engine = create_engine(
     url = DATABASE_URL,
-    connect_args={"connect_same_thread": False},
+    connect_args={"check_same_thread": False},
     echo = False
 )
 
@@ -86,6 +86,22 @@ def getUserByName(db:Session, username:str):
 
     return user
 
+def getUserHashedPassword(db:Session, userId:str):
+    """Returns Hashed password of the user stored in database
+    
+    Attributes:
+        db : Database Session
+        userId : User Id of the user whose password needs to be checked
+
+    Returns:
+        Hashed Password as a string
+    """
+
+    stmt = select(UserDb.hashed_password).where(UserDb.user_id==userId)
+    hashedPassword = db.scalar(stmt)
+
+    return hashedPassword
+
 def getUsers(
     db:Session, 
     username :str|None,
@@ -135,7 +151,7 @@ def createUser(db:Session, user:UserSignUp):
 
     
     insertValues = user.model_dump(exclude=["password"])
-    insertValues["hashed_passwinord"] = hashPassword(user.password) # Hash the password and store
+    insertValues["hashed_password"] = hashPassword(user.password) # Hash the password and store
     insertValues["created_at"] = datetime.now(timezone.utc)
     
     stmt = insert(UserDb).values(**insertValues)

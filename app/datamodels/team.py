@@ -1,6 +1,5 @@
-from pydantic import BaseModel, Field, AwareDatetime, BeforeValidator
+from pydantic import BaseModel, Field, AwareDatetime, BeforeValidator, ConfigDict
 from typing import Annotated
-from pydantic import ConfigDict
 from enum import Enum
 
 from ..core.config import ensure_utc
@@ -25,6 +24,7 @@ class Team_Info(BaseModel):
     
 class Team_Create(BaseModel):
     """ Pydantic model for creating team """
+    model_config = ConfigDict(from_attributes=True)
 
     team_id : Annotated[str,Field(default_factory=createUUID)]
     team_name : Annotated[str,Field(min_length = 1,max_length = 100)]
@@ -39,6 +39,7 @@ class TeamRole(str, Enum):
     
 class Team_Members_Add(BaseModel):
     """ Pydantic model for adding team members """
+    model_config = ConfigDict(from_attributes=True)
 
     user_id : Annotated[str,Field(min_length = 1,max_length = 100)]
     role : Annotated[TeamRole,Field()]
