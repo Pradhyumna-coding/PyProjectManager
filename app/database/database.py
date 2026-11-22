@@ -1,6 +1,10 @@
 from datetime import datetime, timezone
 from sqlalchemy import create_engine, select, insert, update
 from sqlalchemy.orm import Session, sessionmaker
+from typing import Literal
+from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import create_engine, select, insert, update
 
 from ..core.security import hashPassword
 from ..core.config import DATABASE_URL
@@ -19,12 +23,6 @@ from .dataschemas.project import Project as ProjectDb
 from ..datamodels.tasks import TaskCreate, TaskModify, TaskStatus, TaskPriority
 from ..datamodels.tasks import Task as TaskPydantic
 from .dataschemas.task import Task as TaskDb
-from typing import Literal
-from sqlalchemy import delete
-from sqlalchemy.exc import IntegrityError
-from ..core.security import createUUID
-from sqlalchemy import create_engine, select, insert, update
-
 
 
 engine = create_engine(
@@ -159,11 +157,15 @@ def createUser(db:Session, user:UserSignUp):
     insertValues = user.model_dump(exclude=["password"])
     insertValues["hashed_password"] = hashPassword(user.password) # Hash the password and store
     insertValues["created_at"] = datetime.now(timezone.utc)
-    
-    stmt = insert(UserDb).values(**insertValues)
 
-    db.execute(stmt)
-    db.commit()
+    try:
+        stmt = insert(UserDb).values(**insertValues)
+
+        db.execute(stmt)
+        db.commit()
+    except IntegrityError as e:
+        db.rollback()
+        raise
 
     return UserPydantic(**insertValues)
 
@@ -183,10 +185,14 @@ def modifyUser(db:Session, currentUser:UserPydantic, modifiedUser:UserModify):
     if not updateValues:
         return currentUser
 
-    stmt = (update(UserDb).where(UserDb.user_id == currentUser.user_id)
-            .values(**updateValues).returning(UserDb))
-    updatedUser = db.scalar(stmt)
-    db.commit()
+    try:
+        stmt = (update(UserDb).where(UserDb.user_id == currentUser.user_id)
+                .values(**updateValues).returning(UserDb))
+        updatedUser = db.scalar(stmt)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise
 
     return UserPydantic.model_validate(updatedUser)
 
@@ -236,24 +242,24 @@ def getTeamById(db:Session,team_id : str):
         return test
 
 def createTeam(db:Session,team:Team_Create,current_user):
-        """Creates new team in the database
+    """Creates new team in the database
 
-        Attributes : 
-        db : Database Session
-        team : Team_Create model containing all details of the team
+    Attributes : 
+    db : Database Session
+    team : Team_Create model containing all details of the team
 
-        Returns :
-            Team_Info model of the team if created successfully
-        """
-        insertValues = team.model_dump()
-        insertValues["team_lead_id"] = current_user.user_id
-        insertValues["created_by"] = current_user.user_id
-        insertValues["created_at"] = datetime.now(timezone.utc)
+    Returns :
+        Team_Info model of the team if created successfully
+    """
+    insertValues = team.model_dump()
+    insertValues["team_lead_id"] = current_user.user_id
+    insertValues["created_by"] = current_user.user_id
+    insertValues["created_at"] = datetime.now(timezone.utc)
 
-        stmt = select(TeamDb).values(**insertValues)
-        db.execute(stmt)
-        db.commit()
-        return Team_Info(**insertValues)
+    stmt = select(TeamDb).values(**insertValues)
+    db.execute(stmt)
+    db.commit()
+    return Team_Info(**insertValues)
 
 def addMember(db:Session,team_id : str,member : Team_Members_Add,current_user):
     """Add a new member in the team
@@ -339,33 +345,8 @@ def getProjectById(db:Session, projectId:str):
 
     return project
 
-ProjectAccess = Literal["owner", "member", "read", "none"]
  
- 
-def getProjectAccess(db:Session, project:ProjectRead, user:UserPydantic) -> ProjectAccess:
-    """Works out what a user is allowed to do with a project
- 
-    Attributes:
-        db : Database Session
-        project : ProjectRead model of the project
-        user : User model of the logged in user
- 
-    Returns:
-        "owner"  : owns the project, full control
-        "member" : member of the owning team, can read it
-        "read"   : project is public, can read it
-        "none"   : no access at all
-    """
-    if project.owner_user_id == user.user_id:
-        return "owner"
-    if project.owner_team_id and getTeamRole(db, project.owner_team_id, user.user_id):
-        return "member"
-    if not project.is_private:
-        return "read"
-    return "none"
- 
- 
-def createProject(db:Session, project:ProjectCreate, owner:UserPydantic, slug:str):
+def createProject(db:Session, project:ProjectCreate):
     """Creates a new project row in the database
  
     Checking that the slug is free is done before, but a clash that happens
@@ -386,9 +367,6 @@ def createProject(db:Session, project:ProjectCreate, owner:UserPydantic, slug:st
     now = datetime.now(timezone.utc)
  
     insertValues = project.model_dump()
-    insertValues["project_id"] = createUUID()
-    insertValues["slug"] = slug
-    insertValues["owner_user_id"] = owner.user_id
     insertValues["created_at"] = now
     insertValues["updated_at"] = now
  
@@ -403,7 +381,7 @@ def createProject(db:Session, project:ProjectCreate, owner:UserPydantic, slug:st
     return ProjectRead.model_validate(createdProject)
  
  
-def modifyProject(db:Session, currentProject:ProjectRead, modifiedProject:ProjectModify):
+def modifyProject(db:Session, currentProjectSlug:str, modifiedProject:ProjectUpdate):
     """Modify given project details
  
     Attributes:
@@ -415,12 +393,8 @@ def modifyProject(db:Session, currentProject:ProjectRead, modifiedProject:Projec
         ProjectRead model of the updated project
     """
     updateValues = modifiedProject.model_dump(exclude_none=True)
-    if not updateValues:
-        return currentProject
  
-    updateValues["updated_at"] = datetime.now(timezone.utc)
- 
-    stmt = (update(ProjectDb).where(ProjectDb.project_id == currentProject.project_id)
+    stmt = (update(ProjectDb).where(ProjectDb.slug == currentProjectSlug)
             .values(**updateValues).returning(ProjectDb))
     updatedProject = db.scalar(stmt)
     db.commit()
@@ -428,7 +402,7 @@ def modifyProject(db:Session, currentProject:ProjectRead, modifiedProject:Projec
     return ProjectRead.model_validate(updatedProject)
  
  
-def deleteProject(db:Session, project:ProjectRead):
+def deleteProjectDb(db:Session, projectSlug:str):
     """Deletes the project row from the database
  
     The git repository on disk has to be removed separately.
@@ -437,7 +411,7 @@ def deleteProject(db:Session, project:ProjectRead):
         db : Database Session
         project : ProjectRead model of the project to delete
     """
-    stmt = delete(ProjectDb).where(ProjectDb.project_id == project.project_id)
+    stmt = delete(ProjectDb).where(ProjectDb.slug == projectSlug)
     db.execute(stmt)
     db.commit()
  

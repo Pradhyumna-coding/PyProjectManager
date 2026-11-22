@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Body
 from fastapi.security import OAuth2PasswordRequestForm
 from datetime import timedelta
 import json
+from sqlalchemy.exc import IntegrityError
 
 from ..datamodels.user import User, UserSignUp
 from ..database.database import getUserByName, createUser
@@ -63,7 +64,6 @@ def signUp(user:Annotated[UserSignUp, Body()],
 
     #TODO : Accept username and password seperately using OAuth2PasswordRequestForm
 
-    #TODO :  manage details of user not being unique such as email
     
     # Make sure the user does not exist using username as usedId will be newly created
     existingUser = getUserByName(db, user.username)
@@ -73,7 +73,14 @@ def signUp(user:Annotated[UserSignUp, Body()],
             detail="User already exists"
         )
 
-    createdUser = createUser(db, user)
+    try:
+        createdUser = createUser(db, user)
+    except IntegrityError:
+        # TODO : Separate which column is not given unique and give more responsive error
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Details already exist in database"
+        )
 
     # Create the json file that stores the folder structure of the user
     userFilePath = BASE_USERS_FOLDER / f"user_{createdUser.user_id}.json"
