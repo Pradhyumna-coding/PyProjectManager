@@ -84,7 +84,7 @@ def get_team_members(team_id : str,db : DatabaseDependence):
 
 
 """ gets backs information about user using team_id and user_id"""
-@router.get("/teams/{team_id}/{user_id}",status_code= 200,description= "Success")
+@router.get("/teams/{team_id}/members/{user_id}",status_code= 200,response_model = Team_Members_Info,description= "Success")
 def get_team_user_info(team_id : str,user_id : str,db : DatabaseDependence):
 
     member_info = db.query(Team_MembersDb).filter(Team_MembersDb.team_id == team_id,Team_MembersDb.user_id == user_id).first()
@@ -126,7 +126,7 @@ def patch_team_member(member : Team_Members_Info,team_id : str,user_id: str,
     if not test:
         raise HTTPException(status_code=403,detail="access denied")
     """ now sends request to the function"""
-    updated_member = patchTeamMember(db, team_id,member,member)
+    updated_member = patchTeamMember(db, team_id,member)
     if updated_member is None:
         raise HTTPException(
             status_code=404,
@@ -159,9 +159,8 @@ def delete_team(team_id : str,db : DatabaseDependence,current_user:CurrentActive
 """deleting a team_member using team_id and user_id """
 @router.delete("/teams/{team_id}/{user_id}",status_code= 200,description="Success")
 def delete_team_member(team_id : str,user_id : str,db : DatabaseDependence,current_user : CurrentActiveUserDependence):
-
     """ checks if user exist in the team"""
-    member = db.query(Team_MemberDb).filter(Team_MemberDb.team_id == team_id,Team_MemberDb.user_id == user_id).first()
+    member = db.query(Team_MembersDb).filter(Team_MembersDb.team_id == team_id,Team_MembersDb.user_id == user_id).first()
     team = db.query(TeamDb).filter(TeamDb.team_id == team_id).first()
     if member is None :
         raise HTTPException(status_code = 404,detail="User with the id is not present in the team")
