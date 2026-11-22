@@ -19,6 +19,12 @@ from .dataschemas.project import Project as ProjectDb
 from ..datamodels.tasks import TaskCreate, TaskModify, TaskStatus, TaskPriority
 from ..datamodels.tasks import Task as TaskPydantic
 from .dataschemas.task import Task as TaskDb
+from typing import Literal
+from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
+from ..core.security import createUUID
+from sqlalchemy import create_engine, select, insert, update
+
 
 
 engine = create_engine(
@@ -333,7 +339,108 @@ def getProjectById(db:Session, projectId:str):
 
     return project
 
-
+ProjectAccess = Literal["owner", "member", "read", "none"]
+ 
+ 
+def getProjectAccess(db:Session, project:ProjectRead, user:UserPydantic) -> ProjectAccess:
+    """Works out what a user is allowed to do with a project
+ 
+    Attributes:
+        db : Database Session
+        project : ProjectRead model of the project
+        user : User model of the logged in user
+ 
+    Returns:
+        "owner"  : owns the project, full control
+        "member" : member of the owning team, can read it
+        "read"   : project is public, can read it
+        "none"   : no access at all
+    """
+    if project.owner_user_id == user.user_id:
+        return "owner"
+    if project.owner_team_id and getTeamRole(db, project.owner_team_id, user.user_id):
+        return "member"
+    if not project.is_private:
+        return "read"
+    return "none"
+ 
+ 
+def createProject(db:Session, project:ProjectCreate, owner:UserPydantic, slug:str):
+    """Creates a new project row in the database
+ 
+    Checking that the slug is free is done before, but a clash that happens
+    in between is still caught by the unique slug column.
+ 
+    Attributes:
+        db : Database Session
+        project : ProjectCreate model with name, description, is_private
+        owner : User model of the logged in user, becomes the owner
+        slug : Unique URL-safe name of the project
+ 
+    Returns:
+        ProjectRead model of the created project
+ 
+    Raises:
+        IntegrityError : if the slug is already taken (session is rolled back first)
+    """
+    now = datetime.now(timezone.utc)
+ 
+    insertValues = project.model_dump()
+    insertValues["project_id"] = createUUID()
+    insertValues["slug"] = slug
+    insertValues["owner_user_id"] = owner.user_id
+    insertValues["created_at"] = now
+    insertValues["updated_at"] = now
+ 
+    try:
+        stmt = insert(ProjectDb).values(**insertValues).returning(ProjectDb)
+        createdProject = db.scalar(stmt)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise
+ 
+    return ProjectRead.model_validate(createdProject)
+ 
+ 
+def modifyProject(db:Session, currentProject:ProjectRead, modifiedProject:ProjectModify):
+    """Modify given project details
+ 
+    Attributes:
+        db : Database Session
+        currentProject : ProjectRead model of the project to update
+        modifiedProject : ProjectModify containing the fields to update, None if not to be changed
+ 
+    Returns:
+        ProjectRead model of the updated project
+    """
+    updateValues = modifiedProject.model_dump(exclude_none=True)
+    if not updateValues:
+        return currentProject
+ 
+    updateValues["updated_at"] = datetime.now(timezone.utc)
+ 
+    stmt = (update(ProjectDb).where(ProjectDb.project_id == currentProject.project_id)
+            .values(**updateValues).returning(ProjectDb))
+    updatedProject = db.scalar(stmt)
+    db.commit()
+ 
+    return ProjectRead.model_validate(updatedProject)
+ 
+ 
+def deleteProject(db:Session, project:ProjectRead):
+    """Deletes the project row from the database
+ 
+    The git repository on disk has to be removed separately.
+ 
+    Attributes:
+        db : Database Session
+        project : ProjectRead model of the project to delete
+    """
+    stmt = delete(ProjectDb).where(ProjectDb.project_id == project.project_id)
+    db.execute(stmt)
+    db.commit()
+ 
 
 
 
