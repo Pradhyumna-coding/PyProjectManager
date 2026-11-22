@@ -2,6 +2,8 @@ from datetime import datetime, timezone
 from sqlalchemy import create_engine, select, insert, update
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from sqlalchemy.exc import IntegrityError
+
 from ..core.security import hashPassword
 from ..core.config import DATABASE_URL
 # User Models
@@ -329,5 +331,82 @@ def getProjectById(db:Session, projectId:str):
 ##################################
 
 
+def getTaskById(db: Session, task_id: str):
+    task = db.scalar(select(TaskDb).where(TaskDb.task_id == task_id))
+    return TaskPydantic.model_validate(task) if task is not None else None
 
+
+def getTasks(
+    db: Session,
+    project_id: str | None = None,
+    assigned_to: str | None = None,
+    status: TaskStatus | None = None,
+    priority: TaskPriority | None = None,
+):
+    stmt = select(TaskDb)
+
+    if project_id is not None:
+        stmt = stmt.where(TaskDb.project_id == project_id)
+    if assigned_to is not None:
+        stmt = stmt.where(TaskDb.assigned_to == assigned_to)
+    if status is not None:
+        stmt = stmt.where(TaskDb.status == status)
+    if priority is not None:
+        stmt = stmt.where(TaskDb.priority == priority)
+
+    return [
+        TaskPydantic.model_validate(task)
+        for task in db.scalars(stmt).all()
+    ]
+
+
+def createTask(db: Session, task: TaskCreate, created_by: str):
+    values = task.model_dump()
+    now = datetime.now(timezone.utc)
+    values.update({
+        "created_by": created_by,
+        "created_at": now,
+        "updated_at": now,
+    })
+
+    try:
+        db.execute(insert(TaskDb).values(**values))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise
+
+    return getTaskById(db, task.task_id)
+
+
+def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
+    values = modifiedTask.model_dump(exclude_none=True)
+    if not values:
+        return getTaskById(db, task_id)
+
+    values["updated_at"] = datetime.now(timezone.utc)
+
+    try:
+        task = db.scalar(
+            update(TaskDb)
+            .where(TaskDb.task_id == task_id)
+            .values(**values)
+            .returning(TaskDb)
+        )
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise
+
+    return TaskPydantic.model_validate(task) if task is not None else None
+
+
+def deleteTask(db: Session, task_id: str):
+    task = db.get(TaskDb, task_id)
+    if task is None:
+        return None
+
+    db.delete(task)
+    db.commit()
+    return True
 
