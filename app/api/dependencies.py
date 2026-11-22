@@ -177,7 +177,8 @@ CurrentGitUserDependence = Annotated[User, Depends(getGitUser)]
 
 def getUserProjectAccess(db:Session, project:ProjectRead, userId:str):
     """Function to get a user's level of access to a project. \n
-    Returns a tuple containing if the user has access and the access level.\n
+    Returns a tuple containing if the user has access and the access level. \n
+    NOTE: It does not check if the project is private or public which must be done seperately. \n
     If the project is owned by the user returns (True, `TeamRole.LEAD`).
     If the project is owned by a team returns the access and team role of the user.
     
@@ -202,4 +203,19 @@ def getUserProjectAccess(db:Session, project:ProjectRead, userId:str):
         return (False, TeamRole.DEFAULT)
     else:
         return (True, userRole)
+
+
+def getProjectAccessDep(
+    db:DatabaseDependence, 
+    project:ProjectDependence, 
+    currentUser:CurrentActiveUserDependence):
+    hasAccess, userRole = getUserProjectAccess(db, project, currentUser.user_id)
     
+    if (project.is_private) and (not hasAccess):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Current User cannot access the project"
+        )
+
+    return (hasAccess, userRole)
+UserProjectAccessDependence = Annotated[tuple[bool, TeamRole], Depends(getProjectAccessDep)]

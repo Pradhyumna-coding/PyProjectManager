@@ -12,6 +12,7 @@ router = APIRouter(tags=['user'])
 UserIdDependence = Annotated[str, Path()]
 
 # Endpoints to get user details
+#TODO : in user dataschema make username unique not fullname
 
 # Get user by user_id
 @router.get("/users/id/{user_id}", status_code=status.HTTP_200_OK, response_model=User,
@@ -132,7 +133,13 @@ def patchUser(
             detail="Current User cannot modify other user details"
         )
 
-    updatedUser = modifyUser(db, currentUser, modifiedUser)
+    try:
+        updatedUser = modifyUser(db, currentUser, modifiedUser)
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already exists"
+            )
 
     return updatedUser
 

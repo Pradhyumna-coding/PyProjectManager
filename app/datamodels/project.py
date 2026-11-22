@@ -23,8 +23,8 @@ class ProjectBase(BaseModel):
     project_name: ProjectName
     description: Annotated[str, Field(min_length=1, max_length=1000)]
     is_private: Annotated[bool, Field()] = True
-    owner_user_id: Annotated[str|None, Field()]
-    owner_team_id: Annotated[str|None, Field()]
+    owner_user_id: Annotated[str|None, Field()] = None
+    owner_team_id: Annotated[str|None, Field()] = None
     slug : Annotated[str, Field()]
 
 
@@ -36,6 +36,8 @@ class ProjectBase(BaseModel):
             raise ValueError("Only one of owner_team_id or owner_user_id should be defined not both")
         elif not (self.owner_user_id or self.owner_team_id):
             raise ValueError("Only one of owner_team_id or owner_user_id should be defined , None defined")
+
+        return self
  
  
 class ProjectCreate(ProjectBase):
@@ -78,6 +80,7 @@ class ProjectUpdate(BaseModel):
             raise ValueError("Only one of owner_team_id or owner_user_id should be defined not both")
         elif not (self.owner_user_id or self.owner_team_id):
             raise ValueError("Only one of owner_team_id or owner_user_id should be defined , None defined")
+        return self
   
  
 class ProjectRead(ProjectBase):
