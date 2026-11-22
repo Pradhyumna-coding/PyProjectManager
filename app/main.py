@@ -3,5 +3,5 @@ from .api import teams,auth
 
 app = FastAPI()
 
-app.include_router(teams)
-app.include_router(auth)
+app.include_router(teams.router)
+app.include_router(auth.router)
