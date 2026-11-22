@@ -1,0 +1,214 @@
+[33mcommit 03c503005520c0c82e5477423d8fe5c312d65cad[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Prajrumba S <prajrumbas@gmail.com>
+Date:   Sun Nov 22 17:19:41 2026 +0530
+
+    Add database.py routes
+
+[33mcommit b91a6fb4bd6068bd379acb5e6986b3eec1841874[m
+Merge: edb9566 c035748
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Sat Nov 21 23:26:33 2026 +0530
+
+    Auth and Users Bug Fix
+    
+    Auth and Users Bug Fix
+
+[33mcommit c035748900701a8ecd3f1db69aa9262aed83a4f0[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Sat Nov 21 23:23:26 2026 +0530
+
+    Auth and Users working
+    
+    - Fixed dependencies and password verification methods
+    
+    - Fixed bugs with circular imports
+    
+    - Added reponse_model to endpoints to make sure it responds as required and does not return important details such as hash password
+    
+    - Added model_config from_attributes to all pydantic models so that they can parse sqlalchemy models
+    
+    - Updated create user to create the json file to store his folder structure
+
+[33mcommit edb95669bf0c191d9578318447c27c6d2d68a36b[m
+Merge: 38b9e4c 36bf3e8
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Sat Nov 21 21:13:10 2026 +0530
+
+    Implementation of database with Alembic
+    
+    Implementation of database with alembic
+
+[33mcommit 36bf3e8fe9b95541792b4e396749805a1af3cc2c[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Sat Nov 21 21:03:54 2026 +0530
+
+    Database created
+    
+    - Updated dataschemas to remove circular referencing
+    
+    - Created database using
+    
+    -  setup completed, first version of dataschema created in app/database/dataschemas/migrations/versions
+
+[33mcommit 38b9e4c7b290341fc78392db433a8d0286263a0a[m
+Author: Prajrumba S <prajrumbas@gmail.com>
+Date:   Sat Nov 21 18:41:10 2026 +0530
+
+    Add projects.py routes
+
+[33mcommit 01bb86f304a2f8b132e5974e53b2e48a9dcaeeb7[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Sat Nov 21 12:37:48 2026 +0530
+
+    Fixed database Schemas
+    
+    - Better parent delete management and timezone=True for Datetime in database
+
+[33mcommit a86617c2e9abc1012636d9f9bc09f00c55c2947e[m[33m ([m[1;31morigin/feat/tasks[m[33m)[m
+Author: shivansh-matanhelia <shivshivanshmatanhelia@gmail.com>
+Date:   Sat Nov 21 11:31:22 2026 +0530
+
+    Updated Database.py imports
+
+[33mcommit c9ecf365b0804323df12d42ff6ce9cd885108d11[m
+Author: shivansh-matanhelia <shivshivanshmatanhelia@gmail.com>
+Date:   Fri Nov 20 22:01:24 2026 +0530
+
+    Created Pydantic model and Schemas for tasks
+    - Added Task models adn schemas
+    - Added TaskStatus and TaskPriority enum classes
+
+[33mcommit 92bf4dc1fdc0c076ec0c20ad54ec186ec2b872d1[m
+Merge: bc5d7de 5c5f2dd
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Sat Nov 21 11:21:58 2026 +0530
+
+    Implementation of git http communication
+    
+    Implementation of git http communication
+
+[33mcommit 5c5f2ddf68e6dfa65204a8056d6c22f508d2d642[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Sat Nov 21 11:19:49 2026 +0530
+
+    Git http communication endpoints completed
+    
+    - Updated Planning.md
+    
+    - Added project dependencies, git user dependency and user project access dependency
+    
+    - Created endpoints for git /info/refs, /git-upload-pack, /git-receive-pack
+
+[33mcommit beebfa48122240745d5e4504bad1258f04c65068[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Fri Nov 20 22:12:22 2026 +0530
+
+    Updated getProject in database.py
+
+[33mcommit bc5d7debc584899dc4b225ac5a049c023ebd3166[m
+Merge: b8d7802 d4bceed
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Fri Nov 20 07:59:44 2026 +0530
+
+    Fixed Projects Models
+    
+    Fixed Projects Models
+
+[33mcommit d4bceeda1f35e457895ee42fd7a0e5adf86639af[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Fri Nov 20 07:57:24 2026 +0530
+
+    Fixed Projects Models
+    
+    - Updated Planning.md
+    
+    - Changed library from dulwich to pygit2 instead
+    
+    - Fixed Project models to reflect Planning.md and other requirements
+
+[33mcommit b8d7802a036865e29c6d14c60c581822fca8fc6e[m
+Author: Prajrumba S <prajrumbas@gmail.com>
+Date:   Fri Nov 20 04:41:05 2026 +0530
+
+    Add project.py routes
+
+[33mcommit 576a5e45b801dd62af7218b60797d5a8e807a408[m
+Author: Prajrumba S <prajrumbas@gmail.com>
+Date:   Fri Nov 20 04:40:08 2026 +0530
+
+    Add project.py routes
+
+[33mcommit eb619009dec10ba4393bfe7c2c37f565f0287f69[m
+Author: Prajrumba S <prajrumbas@gmail.com>
+Date:   Thu Nov 19 18:30:43 2026 +0530
+
+    Add project.py routes
+
+[33mcommit 2c7dcd358c4f4dc57ad12d2acb07184444bc5756[m
+Author: Prajrumba S <prajrumbas@gmail.com>
+Date:   Thu Nov 19 18:25:23 2026 +0530
+
+    Add projects.py routes
+
+[33mcommit 7d801a69726923dc55c20f62da7d3d42fece50fe[m
+Merge: 39361bf 0cae60b
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Tue Nov 17 22:46:25 2026 +0530
+
+    Completed users Endpoints
+    
+    Completed users Endpoints with update in Planning.md and addition of endpoints and required functions in api/users.py and database.py
+
+[33mcommit 0cae60b0a81f125b98a9c377262c579a8901cfbd[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Tue Nov 17 22:39:15 2026 +0530
+
+    Completed users Endpoints
+    
+    - Modified config.py to include all the paths to storage, projects and users folders using pathlib
+    
+    - Updated Folder Structure representation in Planning.md
+    
+    - Added Enpoints to get and modify folder structure of user
+    
+    - Added Endpoint to get users by using filters on username, email, fullname by updating api/users.py and database.py with getUsers function
+
+[33mcommit 39361bfd34b69b8de77dd2d95ab53e7d00e90795[m
+Merge: 5525089 29d004b
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Tue Nov 17 09:13:12 2026 +0530
+
+    Merge pull request #1 from Pradhyumna-coding/bugfix/token
+    
+    Fixed Token Management
+
+[33mcommit 29d004b372860c89db86f8cea7c257504feea0ad[m[33m ([m[1;31morigin/bugfix/token[m[33m)[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Tue Nov 17 09:07:20 2026 +0530
+
+    Fixed Token Management
+
+[33mcommit 5525089f35022a2f962cf66669b6efef34862b30[m
+Author: brindavann <brindavanqaz@gmail.com>
+Date:   Mon Nov 16 13:59:12 2026 +0000
+
+    Endpoints mostly done
+
+[33mcommit ecf37ff8402760cd96eef57e3a594483a00c693b[m
+Merge: b32466e a5262f9
+Author: brindavann <brindavanqaz@gmail.com>
+Date:   Mon Nov 16 08:19:03 2026 +0000
+
+    Merge remote-tracking branch 'refs/remotes/origin/main'
+
+[33mcommit b32466ead44cc558160871b17b02461c1095cfc4[m
+Author: brindavann <brindavanqaz@gmail.com>
+Date:   Mon Nov 16 08:18:18 2026 +0000
+
+    q
+
+[33mcommit a5262f9746e696340a3afa86ce929de6769b1930[m
+Author: Pradhyumna K M <pradhyumnakm24@gmail.com>
+Date:   Mon Nov 16 13:47:04 2026 +0530
+
+    Changes to team.py
