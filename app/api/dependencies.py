@@ -4,12 +4,16 @@ from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 from typing import Annotated
 from sqlalchemy.orm import Session
 import uuid 
+from pygit2 import Repository
+from pathlib import Path as FilePath
 
 from ..core.security import decodeAccessToken, TokenData, verifyPassword
 from ..database.database import getUserByName, getUserById, getDb, getProjectBySlug, getTeamRole, getUserHashedPassword
 from ..datamodels.user import User
 from ..datamodels.project import ProjectRead
 from ..datamodels.team import TeamRole
+from app.core.config import BASE_PROJECTS_FOLDER
+from ..git_services.git_service import getRepo
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/token")
 
@@ -114,7 +118,7 @@ def getCurrentActiveUser(user:CurrentUserDependence):
 CurrentActiveUserDependence = Annotated[User,Depends(getCurrentActiveUser)]
 """Dependency Injection for injection the User into a function only if he is active"""
 
-def getProjectDep(projectSlug:Annotated[str, Path()]):
+def getProjectDep(db:DatabaseDependence,projectSlug:Annotated[str, Path()]):
     """Function to inject the project from project slug in url path
     
     Attributes:
@@ -128,7 +132,7 @@ def getProjectDep(projectSlug:Annotated[str, Path()]):
     """
 
 
-    project = getProjectBySlug(projectSlug)
+    project = getProjectBySlug(db, projectSlug)
     if not project:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -160,16 +164,19 @@ async def getGitUser(db:DatabaseDependence,request:Request):
     Raises:
         HTTPException:  With 401 UNAUTHORIZED error if the username or password are wrong    
     """
+    unauthorizedError = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid username or password",
+        headers={"WWW-Authenticate": 'Basic realm="Git"'} #Specific header required to tell git to ask user to login
+    )
 
     credentials = await httpSecurity(request)
+    if not credentials:
+        raise unauthorizedError
 
     user = authenticateUser(db,credentials.username, credentials.password)
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password",
-            headers={"WWW-Authenticate": 'Basic realm="Git"'} #Specific header required to tell git to ask user to login
-        )
+        raise unauthorizedError        
 
     return user
 CurrentGitUserDependence = Annotated[User, Depends(getGitUser)]
@@ -219,3 +226,19 @@ def getProjectAccessDep(
 
     return (hasAccess, userRole)
 UserProjectAccessDependence = Annotated[tuple[bool, TeamRole], Depends(getProjectAccessDep)]
+
+
+def repoPath(slug: str) -> FilePath:
+    """Return the bare repo path: storage/projects/<slug>.git."""
+    return BASE_PROJECTS_FOLDER / f"{slug}.git"
+
+def getRepoFromSlug(project:ProjectDependence, accessLevel:UserProjectAccessDependence):
+    path = repoPath(project.slug)
+    if not path.exists():
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail="Project repository not found"
+        )
+
+    return getRepo(path)
+RepositoryDependence = Annotated[Repository, Depends(getRepoFromSlug)]

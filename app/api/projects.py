@@ -5,7 +5,6 @@ createProject, getProject, deleteProject, patchProject, projectTree.
 
 import re
 import shutil
-from pathlib import Path as FilePath
 from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, status, Query, Body
 from sqlalchemy.exc import IntegrityError
@@ -14,7 +13,8 @@ from app.api.dependencies import (
     CurrentActiveUserDependence, 
     DatabaseDependence, 
     UserProjectAccessDependence,
-    ProjectDependence
+    ProjectDependence,
+    repoPath
 )
 from app.database.database import (
     createProject,
@@ -23,9 +23,11 @@ from app.database.database import (
     modifyProject,
 )
 from app.datamodels.project import *
-from app.core.config import BASE_PROJECTS_FOLDER
 from app.datamodels.team import TeamRole
 # from app.services.git_service import get_tree_entries, init_bare_repo
+from app.git_services.git_service import (
+    initRepo,
+)
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -53,10 +55,6 @@ def makeSlug(name: str) -> str:
     return slug
 
 
-def repoPath(slug: str) -> FilePath:
-    """Return the bare repo path: storage/projects/<slug>.git."""
-    return BASE_PROJECTS_FOLDER / f"{slug}.git"
-
 
 
 
@@ -72,9 +70,7 @@ def createProjectEndpoint(payload: Annotated[ProjectCreate, Body()], db: Databas
 
     path = repoPath(payload.slug)
     try:
-        # init_bare_repo(path) 
-        #TODO : Update
-        pass
+        initRepo(repoPath(payload.slug,), payload.default_branch)
     except Exception:
         shutil.rmtree(path, ignore_errors=True)
         raise HTTPException(

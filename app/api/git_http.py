@@ -1,13 +1,13 @@
 from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, status, Body, Path, Query, Request, Response
 import asyncio
+import gzip
 
 from ..database.database import *
 from ..core.config import *
 from .dependencies import *
-from projects import repoPath
 
-router = APIRouter(tags="git")
+router = APIRouter(tags=["git"])
 
 async def verifyGitAccess(
     db : Session,
@@ -113,20 +113,21 @@ async def gitInfo(
 
     env = {
         "GIT_PROJECT_ROOT": str(BASE_PROJECTS_FOLDER.absolute().resolve()),
-        "GIT_HTTP_EXPORT_ALL" : 1,
-        "PATH_INFO" : f"/{project.slug}.git",
+        "GIT_HTTP_EXPORT_ALL" : "1",
+        "PATH_INFO" : f"/{project.slug}.git/info/refs",
         "REQUEST_METHOD" : "GET",
         "QUERY_STRING" : request.url.query,
         "CONTENT_TYPE" : request.headers.get("content-type",""),
     }
     if service=="git-receive-pack" and currentUser:
         env["REMOTE_USER"] = currentUser.username
-        env["REMOTE_ADDR"] = currentUser.email
+        env["REMOTE_ADDR"] = request.client.host if request.client else "127.0.0.1"
         env["GIT_COMMITTER_NAME"] = currentUser.username
         env["GIT_COMMITTER_EMAIL"] = currentUser.email
 
     proc = await asyncio.create_subprocess_exec(
         "git", "http-backend",
+        stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=env
@@ -140,7 +141,7 @@ async def gitInfo(
 
 
 @router.post("/repos/{projectSlug}.git/git-upload-pack")
-async def gitInfo(
+async def gitUploadPack(
     request:Request, 
     project:ProjectDependence,
     db:DatabaseDependence):
@@ -162,8 +163,8 @@ async def gitInfo(
 
     env = {
         "GIT_PROJECT_ROOT": str(BASE_PROJECTS_FOLDER.absolute().resolve()),
-        "GIT_HTTP_EXPORT_ALL" : 1,
-        "PATH_INFO" : f"/{project.slug}.git",
+        "GIT_HTTP_EXPORT_ALL" : "1",
+        "PATH_INFO" : f"/{project.slug}.git/{service}",
         "REQUEST_METHOD" : "POST",
         "QUERY_STRING" : request.url.query,
         "CONTENT_TYPE" : request.headers.get("content-type",""),
@@ -171,6 +172,7 @@ async def gitInfo(
 
     proc = await asyncio.create_subprocess_exec(
         "git", "http-backend",
+        stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=env
@@ -184,7 +186,7 @@ async def gitInfo(
     return Response(content=rawBody, headers=headersDict)
 
 @router.post("/repos/{projectSlug}.git/git-receive-pack")
-async def gitInfo(
+async def gitReceivePack(
     request:Request, 
     project:ProjectDependence,
     db:DatabaseDependence):
@@ -203,21 +205,32 @@ async def gitInfo(
 
     currentUser : User|None = await verifyGitAccess(db, service, project, request)
 
+    if not currentUser:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Current User does not have access to Project"
+        )
+
+    # Decompress if Git CLI gzipped the packfile request
+    if request.headers.get("content-encoding") == "gzip":
+        reqBody = gzip.decompress(reqBody)
+
     env = {
         "GIT_PROJECT_ROOT": str(BASE_PROJECTS_FOLDER.absolute().resolve()),
-        "GIT_HTTP_EXPORT_ALL" : 1,
-        "PATH_INFO" : f"/{project.slug}.git",
+        "GIT_HTTP_EXPORT_ALL" : "1",
+        "PATH_INFO" : f"/{project.slug}.git/{service}",
         "REQUEST_METHOD" : "POST",
         "QUERY_STRING" : request.url.query,
         "CONTENT_TYPE" : request.headers.get("content-type",""),
         "REMOTE_USER" : currentUser.username,
-        "REMOTE_ADDR" : currentUser.email,
+        "REMOTE_ADDR" : request.client.host if request.client else "127.0.0.1",
         "GIT_COMMITTER_NAME" : currentUser.username,
         "GIT_COMMITTER_EMAIL" : currentUser.email,
     }
 
     proc = await asyncio.create_subprocess_exec(
         "git", "http-backend",
+        stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=env
