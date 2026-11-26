@@ -1,8 +1,9 @@
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status, Body
+from typing import Annotated
 
 from ..database.database import *
-from ..datamodels.team import Team_Create,Team_Members_Add,Team_Info,Team_Members_Info
+from ..datamodels.team import Team_Create,Team_Members_Add,Team_Info,Team_Members_Info,Team_Member_Update,Team_Update
 from ..database.dataschemas.team import Team as TeamDb
 from ..database.dataschemas.user import User as UserDb
 from ..database.dataschemas.team import Team_Member as Team_MembersDb
@@ -39,7 +40,7 @@ def add_team_member(team_id : str,member : Team_Members_Add,db : DatabaseDepende
         raise HTTPException(status_code= 403,detail = "access denied")
     
     """ test3 checks if user_id exists"""
-    test3 = getUserById(member.user_id,db)
+    test3 = db.query(UserDb).filter(member.user_id == UserDb.user_id).first()
     if test3 is None:
         raise HTTPException(status_code = 404,detail = "User does not exist")
 
@@ -101,38 +102,43 @@ def get_team_user_info(team_id : str,user_id : str,db : DatabaseDependence):
 
 """ to change partial information related to team """
 @router.patch("/teams/{team_id}",status_code=200,response_model=Team_Info,description="Success")
-def patch_team(team_id : str,team: Team_Info,current_user : CurrentActiveUserDependence,db:DatabaseDependence):
-    """ first checks if he is the team lead """
-    test = check_team_lead(db, team_id, current_user)
-    if not test:
-        raise HTTPException(status_code=403,detail="access denied")
+def patchTeam(db: DatabaseDependence, team_id: str, team: Team_Update):
+    """Updates team information."""
 
-    """ now sends request the function """
-    updated_team = patchTeam(db,team_id,team, current_user)
-    if updated_team is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Team does not exist"
-        )
-    return updated_team
+    updateValues = team.model_dump(exclude_unset=True)
 
+    stmt = (
+        update(TeamDb)
+        .where(TeamDb.team_id == team_id)
+        .values(**updateValues)
+        .returning(TeamDb)
+    )
+
+    updatedTeam = db.scalar(stmt)
+    db.commit()
+
+    return updatedTeam
 """ to change team_member related info """
-@router.patch("/teams/{team_id}/members/{user_id}",status_code= 200,response_model=Team_Members_Info,description="Success")
-def patch_team_member(member : Team_Members_Info,team_id : str,user_id: str,
-                      db:DatabaseDependence, current_user:CurrentActiveUserDependence):
-    
-    """ first checks if he is the team lead"""
-    test = check_team_lead(db, team_id, current_user)
-    if not test:
-        raise HTTPException(status_code=403,detail="access denied")
-    """ now sends request to the function"""
-    updated_member = patchTeamMember(db, team_id,member)
-    if updated_member is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Member does not exist"
+@router.patch("/teams/{team_id}/members/{user_id}",status_code=200,response_model=Team_Members_Info,description="Success")
+def patchTeamMember(db: DatabaseDependence,team_id: str,user_id: str,member: Team_Member_Update):
+    """Updates the role of a team member."""
+
+    updateValues = member.model_dump(exclude_unset=True)
+
+    stmt = (
+        update(Team_MemberDb)
+        .where(
+            Team_MemberDb.team_id == team_id,
+            Team_MemberDb.user_id == user_id
         )
-    return updated_member
+        .values(**updateValues)
+        .returning(Team_MemberDb)
+    )
+
+    updatedMember = db.scalar(stmt)
+    db.commit()
+
+    return updatedMember
 
 ##################################
 # Delete
@@ -162,6 +168,8 @@ def delete_team_member(team_id : str,user_id : str,db : DatabaseDependence,curre
     """ checks if user exist in the team"""
     member = db.query(Team_MembersDb).filter(Team_MembersDb.team_id == team_id,Team_MembersDb.user_id == user_id).first()
     team = db.query(TeamDb).filter(TeamDb.team_id == team_id).first()
+    if team is None:
+        raise HTTPException(status_code=404, detail="Team does not exist")
     if member is None :
         raise HTTPException(status_code = 404,detail="User with the id is not present in the team")
     if team.team_lead_id != current_user.user_id:
