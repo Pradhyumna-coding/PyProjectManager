@@ -47,12 +47,13 @@ def createTaskEndpoint(
             detail="Task project_id must match the project in the URL",
         )
 
-    assignee = getUserById(db, payload.assigned_to)
-    if assignee is None or assignee.disabled:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Assignee not found",
-        )
+    if payload.assigned_to:
+        assignee = getUserById(db, payload.assigned_to)
+        if assignee is None or assignee.disabled:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Assignee not found",
+            )
 
     try:
         return createTask(db, payload, user.user_id)
@@ -72,6 +73,9 @@ def getProjectTasks(
     taskStatus: Annotated[TaskStatus | None, Query(alias="status")] = None,
     priority: Annotated[TaskPriority | None, Query()] = None,
 ):
+    
+    #TODO: make this more general to get for all projects for a user 
+    # as this is always True due to dependence and url having 
     return getTasks(
         db,
         project_id=project.project_id,
@@ -88,8 +92,8 @@ def getProjectTask(
     accessLevel: UserProjectAccessDependence,
     db: DatabaseDependence,
 ):
-    task = getTaskById(db, taskId)
-    if task is None or task.project_id != project.project_id:
+    task = getTaskById(db, taskId, project.project_id)
+    if task is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Task not found",
@@ -109,13 +113,6 @@ def patchProjectTask(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Current user cannot modify tasks in this project",
-        )
-
-    task = getTaskById(db, taskId)
-    if task is None or task.project_id != project.project_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Task not found",
         )
 
     if payload.assigned_to is not None:
@@ -150,11 +147,9 @@ def deleteProjectTask(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Current user cannot modify tasks in this project",
         )
-
-    task = getTaskById(db, taskId)
-    if task is None or task.project_id != project.project_id:
+    
+    if not deleteTask(db, taskId):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Task not found",
+            detail="Task not found"
         )
-    deleteTask(db, taskId)

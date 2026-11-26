@@ -422,8 +422,13 @@ def deleteProjectDb(db:Session, projectSlug:str):
 ##################################
 
 
-def getTaskById(db: Session, task_id: str):
-    task = db.scalar(select(TaskDb).where(TaskDb.task_id == task_id))
+def getTaskById(db: Session, task_id: str, project_id:str|None = None):
+    stmt = select(TaskDb).where(TaskDb.task_id == task_id)
+
+    if project_id:
+        stmt = stmt.where(TaskDb.project_id == project_id)
+
+    task = db.scalar(stmt)
     return TaskPydantic.model_validate(task) if task is not None else None
 
 
@@ -461,13 +466,13 @@ def createTask(db: Session, task: TaskCreate, created_by: str):
     })
 
     try:
-        db.execute(insert(TaskDb).values(**values))
+        task = db.scalar(insert(TaskDb).values(**values).returning(TaskDb))
         db.commit()
     except IntegrityError:
         db.rollback()
         raise
 
-    return getTaskById(db, task.task_id)
+    return TaskPydantic.model_validate(task)
 
 
 def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
@@ -493,11 +498,8 @@ def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
 
 
 def deleteTask(db: Session, task_id: str):
-    task = db.get(TaskDb, task_id)
-    if task is None:
-        return None
+    stmt = delete(TaskDb).where(TaskDb.task_id==task_id)
+    deleted_id = db.scalar(stmt)
 
-    db.delete(task)
-    db.commit()
-    return True
+    return bool(deleted_id)
 

@@ -21,7 +21,7 @@ class TaskCreate(BaseModel):
     project_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
     title:Annotated[str,Field(min_lenght=1,max_lenght=100)]
     description:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    assigned_to:Annotated[str,Field(min_lenght=1,max_lenght=100)]
+    assigned_to:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
     priority : Annotated[TaskPriority, Field()]
     status : Annotated[TaskStatus, Field()]
 
@@ -32,10 +32,10 @@ class Task(BaseModel):
     project_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
     title:Annotated[str,Field(min_lenght=1,max_lenght=100)]
     description:Annotated[str,Field(min_lenght=1,max_lenght=1000)]
-    assigned_to:Annotated[str,Field(min_lenght=1,max_lenght=100)]
+    assigned_to:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
     created_at:Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
     updated_at:Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
-    created_by:Annotated[str, Field(min_lenght=1,max_lenght=100)]
+    created_by:Annotated[str|None, Field(min_lenght=1,max_lenght=100)] = None
     priority : Annotated[TaskPriority, Field()]
     status : Annotated[TaskStatus, Field()]
 
