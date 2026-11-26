@@ -1,12 +1,9 @@
 from datetime import datetime, timezone
 from sqlalchemy import create_engine, select, insert, update
 from sqlalchemy.orm import Session, sessionmaker
-from typing import Literal
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import create_engine, select, insert, update
-
-from sqlalchemy.exc import IntegrityError
 
 from ..core.security import hashPassword
 from ..core.config import DATABASE_URL
