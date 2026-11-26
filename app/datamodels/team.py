@@ -40,7 +40,7 @@ class TeamRole(str, Enum):
 class Team_Members_Add(BaseModel):
     """ Pydantic model for adding team members """
     model_config = ConfigDict(from_attributes=True)
-
+    id : Annotated[str,Field(default_factory=createUUID)]
     user_id : Annotated[str,Field(min_length = 1,max_length = 100)]
     role : Annotated[TeamRole,Field()]
 
@@ -54,3 +54,13 @@ class Team_Members_Info(Team_Members_Add):
     team_id : Annotated[str,Field(min_length = 1,max_length = 100)]
     joined_at : Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
 
+class Team_Update(BaseModel):
+    """ Pydantic model for updating team """
+    team_name: Annotated[str | None, Field(min_length=1, max_length=100)] = None
+    slug: Annotated[str | None, Field(min_length=1, max_length=100)] = None
+    description: Annotated[str | None, Field(max_length=500)] = None
+
+class Team_Member_Update(BaseModel):
+    """ Pydantic model for updating team_member info"""
+    role : Annotated[TeamRole | None,Field()] = None
+ 
