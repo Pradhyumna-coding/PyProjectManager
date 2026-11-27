@@ -212,6 +212,7 @@ async def gitReceivePack(
         )
 
     # Decompress if Git CLI gzipped the packfile request
+    reqBody = await request.body() # get the raw request body sent by git
     if request.headers.get("content-encoding") == "gzip":
         reqBody = gzip.decompress(reqBody)
 
@@ -236,7 +237,6 @@ async def gitReceivePack(
         env=env
     )
 
-    reqBody = await request.body() # get the raw request body sent by git
     stdout, stderr = await proc.communicate(input=reqBody)
 
     headersDict, rawBody = formatReponse(stdout)

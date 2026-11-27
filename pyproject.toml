@@ -10,6 +10,7 @@ dependencies = [
     "pyjwt>=2.15.1",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.33",
+    "requests>=2.34.2",
     "sqlalchemy>=2.1.6",
     "uvicorn>=0.54.0",
 ]

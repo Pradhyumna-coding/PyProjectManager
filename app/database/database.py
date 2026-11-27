@@ -112,6 +112,13 @@ def getUserHashedPassword(db:Session, userId:str):
 
     return hashedPassword
 
+def changeUserPassword(db:Session, userId:str, newPassword:str):
+    stmt = (update(UserDb)
+        .where(UserDb.user_id==userId)
+        .values(hashed_password = hashPassword(newPassword)))
+    db.execute(stmt)
+    db.commit()
+
 def getUsers(
     db:Session, 
     username :str|None,
@@ -502,7 +509,7 @@ def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
 
 
 def deleteTask(db: Session, task_id: str):
-    stmt = delete(TaskDb).where(TaskDb.task_id==task_id)
+    stmt = delete(TaskDb).where(TaskDb.task_id==task_id).returning(TaskDb.task_id)
     deleted_id = db.scalar(stmt)
 
     return bool(deleted_id)

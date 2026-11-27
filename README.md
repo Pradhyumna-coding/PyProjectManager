@@ -41,6 +41,44 @@ You are finally done!! Checkout the server by running
 > uvicorn app.main:app --reload
 ```
 
+Open http://127.0.0.1:8000/docs
+
+**Clean start:** stop the server, delete `manager.db` and `storage/`, run `alembic upgrade head`, then start the server again.
+<br>
+
+# Roles & Authentication
+
+- **API Authentication:** JWT Bearer token obtained from `POST /token` or `POST /users/signup` (used in `Authorization: Bearer <token>`).
+- **Git HTTP Authentication:** HTTP Basic Auth (`username` + `password`) for private repositories and pushing.
+- **Team / Project Roles:**
+  - `lead`: full access to manage team, members, project settings, tasks, and Git push/pull.
+  - `contributor`: can push to Git repositories and create/update/delete tasks.
+  - `reader`: read-only access to private projects, tasks, and Git pull/clone.
+  - `default`: no project access.
+- Missing or invalid credentials return `401`; authenticated users without permission return `403`.
+
+# Rules
+
+- `username`, `email`, team `slug`, and project `slug` must be unique.
+- A project must have **either** `owner_user_id` **or** `owner_team_id` (not both, not neither).
+- Private projects are only accessible to their owner or members of the owning team; public projects can be read/cloned by anyone, while pushing requires contributor/lead access.
+- Users can only update, disable, or edit folders for their own account.
+- Only team leads can add/remove members or delete a team/project.
+- Disabled users cannot log in or access protected endpoints.
+
+## Testing
+
+1. Do a clean start (see above) and start the server: `uvicorn app.main:app --reload`
+2. Install `requests` if not already installed: `pip install requests`
+3. Run the automated check script:
+```
+python tests/check_app.py
+```
+Optional custom server URL:
+```
+python tests/check_app.py http://127.0.0.1:8010
+```
+4. Restart test: stop the server, start it again, and verify your users, projects, and tasks persist in `manager.db` and `storage/`.
 
 # Libraries and packages used
 - uv : To manages all packages and libraries
@@ -50,7 +88,6 @@ You are finally done!! Checkout the server by running
 - alembic : Database migration and incremental Schema Versioning
 - pygit2 : To manage Pull requests and access file content in Python
 - python-dotenv : To read .env and access variables in it
-
 
 # Files
 
@@ -70,6 +107,8 @@ PyProjectManager/
 │   └── users/
 |       └──userID1
 |           └──folders.json
+├── tests/
+│   └── check_app.py
 └── app/
     ├── main.py
     ├── api/

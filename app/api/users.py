@@ -2,7 +2,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, HTTPException, status, Body, Path, Query
 import json
 
-from ..datamodels.user import UserModify
+from ..datamodels.user import UserModify,User, PasswordChange
 from ..database.database import *
 from ..core.config import *
 from .dependencies import *
@@ -13,6 +13,26 @@ UserIdDependence = Annotated[str, Path()]
 
 # Endpoints to get user details
 #TODO : in user dataschema make username unique not fullname
+
+@router.get("/users/me", response_model=User,
+    response_model_exclude=["hashed_password"])
+def getCurrentUserEndpoint(user:CurrentActiveUserDependence):
+    return user
+
+@router.patch("/users/me/password", status_code=status.HTTP_204_NO_CONTENT)
+def changePassword(
+    payload: Annotated[PasswordChange, Body()],
+    currentUser: CurrentActiveUserDependence,
+    db: DatabaseDependence,
+):
+    hashedOldPassword = getUserHashedPassword(db, currentUser.user_id)
+    if not verifyPassword(payload.current_password, hashedOldPassword):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect",
+        )
+
+    changeUserPassword(db, currentUser.user_id, payload.new_password)
 
 # Get user by user_id
 @router.get("/users/id/{user_id}", status_code=status.HTTP_200_OK, response_model=User,
@@ -146,7 +166,7 @@ def patchUser(
 
 # Manage user disabling and enabling
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT,)
-def patchUser(
+def deleteUserEndpoint(
     user_id:UserIdDependence,
     currentUser:CurrentActiveUserDependence, 
     db: DatabaseDependence
