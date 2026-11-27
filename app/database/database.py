@@ -112,6 +112,13 @@ def getUserHashedPassword(db:Session, userId:str):
 
     return hashedPassword
 
+def changeUserPassword(db:Session, userId:str, newPassword:str):
+    stmt = (update(UserDb)
+        .where(UserDb.user_id==userId)
+        .values(hashed_password = hashPassword(newPassword)))
+    db.execute(stmt)
+    db.commit()
+
 def getUsers(
     db:Session, 
     username :str|None,

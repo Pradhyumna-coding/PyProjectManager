@@ -51,3 +51,6 @@ class UserInternal(BaseModel):
     disabled : Annotated[bool, Field()]
     hashed_password : Annotated[str, Field()]
 
+class PasswordChange(BaseModel):
+    current_password: Annotated[str, Field(min_length=1, max_length=100)]
+    new_password: Annotated[str, Field(min_length=1, max_length=100)]
