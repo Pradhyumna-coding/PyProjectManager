@@ -75,7 +75,7 @@ def get_team(team_id : str,db : DatabaseDependence):
 
 
 """ gets back information about team_members using team_id"""
-@router.get("/teams/team_members/{team_id}",response_model = list[Team_Members_Info],status_code= 200,description = "Success")
+@router.get("/teams/{team_id}/members",response_model = list[Team_Members_Info],status_code= 200,description = "Success")
 def get_team_members(team_id : str,db : DatabaseDependence):
     test = getTeamById(db,team_id)
     if test is None:
@@ -107,38 +107,69 @@ def patchTeam(db: DatabaseDependence, team_id: str, team: Team_Update):
 
     updateValues = team.model_dump(exclude_unset=True)
 
-    stmt = (
-        update(TeamDb)
-        .where(TeamDb.team_id == team_id)
-        .values(**updateValues)
-        .returning(TeamDb)
-    )
+    try:
+        stmt = (
+            update(TeamDb)
+            .where(TeamDb.team_id == team_id)
+            .values(**updateValues)
+            .returning(TeamDb)
+        )
 
-    updatedTeam = db.scalar(stmt)
-    db.commit()
+        updatedTeam = db.scalar(stmt)
 
-    return updatedTeam
+        if updatedTeam is None:
+            db.rollback()
+            return None
+
+        db.commit()
+        return updatedTeam
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Team update violates a database constraint"
+        )
+
 """ to change team_member related info """
 @router.patch("/teams/{team_id}/members/{user_id}",status_code=200,response_model=Team_Members_Info,description="Success")
-def patchTeamMember(db: DatabaseDependence,team_id: str,user_id: str,member: Team_Member_Update):
+def patchTeamMember(db: DatabaseDependence,team_id: str,user_id: str,member: Team_Member_Update,current_user:CurrentActiveUserDependence):
     """Updates the role of a team member."""
-
+    
+    """ Checks if he has access"""
+    team = db.query(TeamDb).filter(TeamDb.team_id == team_id).first()
     updateValues = member.model_dump(exclude_unset=True)
-
-    stmt = (
-        update(Team_MemberDb)
-        .where(
-            Team_MemberDb.team_id == team_id,
-            Team_MemberDb.user_id == user_id
+    if team.team_lead_id != current_user.user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied"
+            )
+    try:
+        stmt = (
+            update(Team_MembersDb)
+            .where(
+                Team_MembersDb.team_id == team_id,
+                Team_MembersDb.user_id == user_id
+            )
+            .values(**updateValues)
+            .returning(Team_MembersDb)
         )
-        .values(**updateValues)
-        .returning(Team_MemberDb)
-    )
 
-    updatedMember = db.scalar(stmt)
-    db.commit()
+        updatedMember = db.scalar(stmt)
 
-    return updatedMember
+        if updatedMember is None:
+            db.rollback()
+            return None
+
+        db.commit()
+        return updatedMember
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Member update violates a database constraint"
+        )
 
 ##################################
 # Delete
