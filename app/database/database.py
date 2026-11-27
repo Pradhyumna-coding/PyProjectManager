@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import create_engine, select, insert, update
+from sqlalchemy import create_engine, select, insert, update, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
@@ -30,6 +30,12 @@ engine = create_engine(
     connect_args={"check_same_thread": False},
     echo = False
 )
+
+@event.listens_for(engine, "connect")
+def set_sqlite_pragma(dbapi_conn, conn_rec):
+    cursor = dbapi_conn.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 SessionLocal = sessionmaker(autoflush=False, autocommit=False, bind=engine)
 
