@@ -232,7 +232,10 @@ def repoPath(slug: str) -> FilePath:
     """Return the bare repo path: storage/projects/<slug>.git."""
     return BASE_PROJECTS_FOLDER / f"{slug}.git"
 
-def getRepoFromSlug(project:ProjectDependence, accessLevel:UserProjectAccessDependence):
+def getRepoFromSlug(
+    project:ProjectDependence, 
+    accessLevel:UserProjectAccessDependence,
+    ):
     path = repoPath(project.slug)
     if not path.exists():
         raise HTTPException(
@@ -240,5 +243,6 @@ def getRepoFromSlug(project:ProjectDependence, accessLevel:UserProjectAccessDepe
             detail="Project repository not found"
         )
 
-    return getRepo(path)
+    with getRepo(path) as repo:
+        yield repo
 RepositoryDependence = Annotated[Repository, Depends(getRepoFromSlug)]

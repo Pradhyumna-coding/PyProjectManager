@@ -14,7 +14,7 @@ from app.api.dependencies import (
     DatabaseDependence, 
     UserProjectAccessDependence,
     ProjectDependence,
-    repoPath
+    repoPath,
 )
 from app.database.database import (
     createProject,
@@ -25,9 +25,7 @@ from app.database.database import (
 from app.datamodels.project import *
 from app.datamodels.team import TeamRole
 # from app.services.git_service import get_tree_entries, init_bare_repo
-from app.git_services.git_service import (
-    initRepo,
-)
+
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -53,9 +51,6 @@ def makeSlug(name: str) -> str:
             "Project name must contain at least one letter or digit",
         )
     return slug
-
-
-
 
 
 @router.post(
@@ -146,14 +141,3 @@ def deleteProjectEndpoint(
             status.HTTP_500_INTERNAL_SERVER_ERROR, "Could not delete the project"
         )
     shutil.rmtree(path, ignore_errors=True)
-
-
-# @router.get("/{projectSlug}/project-tree")
-# def projectTree(projectSlug: SlugPath, db: DatabaseDependence, user: CurrentActiveUserDependence):
-#     """Return the file tree of the project's default branch as JSON."""
-#     project = loadProject(db, projectSlug, user)
-#     try:
-#         return get_tree_entries(repoPath(project.slug), project.default_branch)
-#     except Exception:
-#         # A brand-new repo has no commits yet, so there is nothing to list.
-#         return []

@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, AwareDatetime, BeforeValidator, ConfigDict
 from typing import Annotated
+
 from ..core.config import ensure_utc
 from ..core.security import createUUID
 
