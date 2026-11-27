@@ -146,7 +146,7 @@ def patchUser(
 
 # Manage user disabling and enabling
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT,)
-def patchUser(
+def deleteUserEndpoint(
     user_id:UserIdDependence,
     currentUser:CurrentActiveUserDependence, 
     db: DatabaseDependence

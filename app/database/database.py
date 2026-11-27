@@ -502,7 +502,7 @@ def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
 
 
 def deleteTask(db: Session, task_id: str):
-    stmt = delete(TaskDb).where(TaskDb.task_id==task_id)
+    stmt = delete(TaskDb).where(TaskDb.task_id==task_id).returning(TaskDb.task_id)
     deleted_id = db.scalar(stmt)
 
     return bool(deleted_id)

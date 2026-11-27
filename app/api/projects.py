@@ -16,6 +16,9 @@ from app.api.dependencies import (
     ProjectDependence,
     repoPath,
 )
+from app.git_services.git_service import (
+    initRepo
+)
 from app.database.database import (
     createProject,
     deleteProjectDb,
