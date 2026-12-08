@@ -287,7 +287,7 @@ def createTeam(db:Session,team:Team_Create,current_user):
             detail="Team already exists or a database constraint was violated"
         )
 
-def addMember(db:Session,team_id : str,member : Team_Members_Add,current_user):
+def addMember(db:Session,team_id : str,member : Team_Members_Add):
     """Add a new member in the team
     
     Attributes :
@@ -531,6 +531,7 @@ def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
 def deleteTask(db: Session, task_id: str):
     stmt = delete(TaskDb).where(TaskDb.task_id==task_id).returning(TaskDb.task_id)
     deleted_id = db.scalar(stmt)
+    db.commit()
 
     return bool(deleted_id)
 

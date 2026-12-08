@@ -149,16 +149,28 @@ check("POST /teams/{team_id}/members/add duplicate -> 409",
 check("POST /teams/{team_id}/members/add unknown user -> 404",
       post("/teams/" + team_id + "/members/add", {"user_id": "missing-user", "role": "reader"}, H1), 404)
 
-check("GET /teams/team_members/{team_id} -> 200",
-      get("/teams/team_members/" + team_id, H1), 200, lambda d: len(d) >= 1)
+check("GET /teams/{team_id}/members -> 200",
+      get("/teams/" + team_id + "/members", H1), 200, lambda d: len(d) >= 1)
 check("GET /teams/{team_id}/members/{user_id} -> 200",
       get("/teams/" + team_id + "/members/" + u2_id, H1), 200, lambda d: d["user_id"] == u2_id)
+check("GET /teams/{team_id}/members/unknown -> 404",
+      get("/teams/" + team_id + "/members/missing-user", H1), 404)
+
+check("PATCH /teams/{team_id} without token -> 401",
+      patch("/teams/" + team_id, {"description": "No auth"}), 401)
 check("PATCH /teams/{team_id} -> 200",
       patch("/teams/" + team_id, {"description": "Updated team"}, H1), 200,
       lambda d: d["description"] == "Updated team")
-check("PATCH /teams/{team_id}/members/{user_id} -> 200",
+check("PATCH /teams/unknown -> 404",
+      patch("/teams/unknown-team-id", {"description": "Missing"}, H1), 404)
+
+check("PATCH /teams/{team_id}/members/{user_id} as non-lead -> 403",
+      patch("/teams/" + team_id + "/members/" + u2_id, {"role": "reader"}, H2), 403)
+check("PATCH /teams/{team_id}/members/{user_id} as lead -> 200",
       patch("/teams/" + team_id + "/members/" + u2_id, {"role": "reader"}, H1), 200,
       lambda d: d["role"] == "reader")
+check("PATCH /teams/{team_id}/members/unknown -> 404",
+      patch("/teams/" + team_id + "/members/missing-user", {"role": "reader"}, H1), 404)
 
 print("\n--- 4. Projects and Git ---")
 proj_slug = "proj-" + tag
@@ -271,6 +283,10 @@ check("GET deleted task -> 404",
       get("/projects/" + proj_slug + "/tasks/" + task_id, H1), 404)
 
 print("\n--- 6. Cleanup and Deletes ---")
+
+# Pause for tester adn then clear
+input("\nPress Enter to clear")
+
 check("DELETE /projects/{slug} as other -> 403", delete("/projects/" + pub_slug, H2), 403)
 check("DELETE /projects/{slug} private as owner -> 204", delete("/projects/" + proj_slug, H1), 204)
 check("DELETE /projects/{slug} public as owner -> 204", delete("/projects/" + pub_slug, H1), 204)

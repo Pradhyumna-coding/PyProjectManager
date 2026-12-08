@@ -32,9 +32,9 @@ def initRepo(path:Path, initialBranch="main"):
     repo =  pygit2.init_repository(
         path, 
         bare=True, 
-        initial_head=f"/refs/heads/{initialBranch}"
+        initial_head=f"refs/heads/{initialBranch}"
         )
-    repo.set_head(f"/refs/heads/{initialBranch}")
+    repo.set_head(f"refs/heads/{initialBranch}")
 
 def getBranches(repo:Repository):
     """Returns a list of branches in repo

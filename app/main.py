@@ -15,6 +15,10 @@ app = FastAPI(
     version="1.0"
 )
 
+@app.get("/health", tags=["system"])
+def health():
+    return {"status":"ok"}
+
 app.include_router(auth_router)
 app.include_router(user_router)
 app.include_router(teams_router)
@@ -22,7 +26,3 @@ app.include_router(project_router)
 app.include_router(project_git_router)
 app.include_router(git_router)
 app.include_router(task_router)
-
-@app.get("/health", tags=["system"])
-def health():
-    return {"status":"ok"}

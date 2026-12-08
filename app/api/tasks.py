@@ -43,7 +43,7 @@ def createTaskEndpoint(
 
     if payload.project_id != project.project_id:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Task project_id must match the project in the URL",
         )
 
@@ -104,7 +104,6 @@ def getProjectTask(
 @router.patch("/tasks/{taskId}", response_model=Task)
 def patchProjectTask(
     taskId: Annotated[str, Path(min_length=1, max_length=100)],
-    project: ProjectDependence,
     accessLevel: UserProjectAccessDependence,
     payload: Annotated[TaskModify, Body()],
     db: DatabaseDependence,
