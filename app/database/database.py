@@ -506,17 +506,20 @@ def createTask(db: Session, task: TaskCreate, created_by: str):
     return TaskPydantic.model_validate(task)
 
 
-def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
+def modifyTask(db: Session, task_id: str, project_id: str, modifiedTask: TaskModify):
     values = modifiedTask.model_dump(exclude_none=True)
     if not values:
-        return getTaskById(db, task_id)
+        return getTaskById(db, task_id, project_id)
 
     values["updated_at"] = datetime.now(timezone.utc)
 
     try:
         task = db.scalar(
             update(TaskDb)
-            .where(TaskDb.task_id == task_id)
+            .where(
+                TaskDb.task_id == task_id,
+                TaskDb.project_id == project_id,
+            )
             .values(**values)
             .returning(TaskDb)
         )
@@ -528,8 +531,15 @@ def modifyTask(db: Session, task_id: str, modifiedTask: TaskModify):
     return TaskPydantic.model_validate(task) if task is not None else None
 
 
-def deleteTask(db: Session, task_id: str):
-    stmt = delete(TaskDb).where(TaskDb.task_id==task_id).returning(TaskDb.task_id)
+def deleteTask(db: Session, task_id: str, project_id: str):
+    stmt = (
+        delete(TaskDb)
+        .where(
+            TaskDb.task_id == task_id,
+            TaskDb.project_id == project_id,
+        )
+        .returning(TaskDb.task_id)
+    )
     deleted_id = db.scalar(stmt)
     db.commit()
 

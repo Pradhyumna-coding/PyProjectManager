@@ -274,6 +274,14 @@ check("GET /projects/{slug}/tasks/{taskId} -> 200",
 check("GET /projects/{slug}/tasks/unknown -> 404",
       get("/projects/" + proj_slug + "/tasks/missing-task", H1), 404)
 
+check("GET /stats without token -> 401", get("/stats"), 401)
+check("GET /stats with token -> 200", get("/stats", H1), 200,
+      lambda d: d["users"] == 2 and d["teams"] == 1
+      and d["projects"] == 2 and d["tasks"] == 1
+      and d["tasks_not_started"] == 1
+      and d["tasks_in_progress"] == 0
+      and d["tasks_completed"] == 0)
+
 check("PATCH /projects/{slug}/tasks/{taskId} -> 200",
       patch("/projects/" + proj_slug + "/tasks/" + task_id, {"status": "in_progress"}, H1), 200,
       lambda d: d["status"] == "in_progress")
@@ -285,7 +293,7 @@ check("GET deleted task -> 404",
 print("\n--- 6. Cleanup and Deletes ---")
 
 # Pause for tester adn then clear
-input("\nPress Enter to clear")
+# input("\nPress Enter to clear")
 
 check("DELETE /projects/{slug} as other -> 403", delete("/projects/" + pub_slug, H2), 403)
 check("DELETE /projects/{slug} private as owner -> 204", delete("/projects/" + proj_slug, H1), 204)

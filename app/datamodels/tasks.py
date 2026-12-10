@@ -18,32 +18,32 @@ class TaskCreate(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     task_id:Annotated[str,Field(default_factory=createUUID)]
-    project_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    title:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    description:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    assigned_to:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
+    project_id:Annotated[str,Field(min_length=1,max_length=100)]
+    title:Annotated[str,Field(min_length=1,max_length=100)]
+    description:Annotated[str,Field(min_length=1,max_length=100)]
+    assigned_to:Annotated[str|None,Field(min_length=1,max_length=100)] = None
     priority : Annotated[TaskPriority, Field()]
     status : Annotated[TaskStatus, Field()]
 
 class Task(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    task_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    project_id:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    title:Annotated[str,Field(min_lenght=1,max_lenght=100)]
-    description:Annotated[str,Field(min_lenght=1,max_lenght=1000)]
-    assigned_to:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
+    task_id:Annotated[str,Field(min_length=1,max_length=100)]
+    project_id:Annotated[str,Field(min_length=1,max_length=100)]
+    title:Annotated[str,Field(min_length=1,max_length=100)]
+    description:Annotated[str,Field(min_length=1,max_length=1000)]
+    assigned_to:Annotated[str|None,Field(min_length=1,max_length=100)] = None
     created_at:Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
     updated_at:Annotated[AwareDatetime, BeforeValidator(ensure_utc)]
-    created_by:Annotated[str|None, Field(min_lenght=1,max_lenght=100)] = None
+    created_by:Annotated[str|None, Field(min_length=1,max_length=100)] = None
     priority : Annotated[TaskPriority, Field()]
     status : Annotated[TaskStatus, Field()]
 
 class TaskModify(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    title:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
-    description:Annotated[str|None,Field(min_lenght=1,maxlenght=1000)] = None
-    assigned_to:Annotated[str|None,Field(min_lenght=1,max_lenght=100)] = None
+    title:Annotated[str|None,Field(min_length=1,max_length=100)] = None
+    description:Annotated[str|None,Field(min_length=1,max_length=1000)] = None
+    assigned_to:Annotated[str|None,Field(min_length=1,max_length=100)] = None
     priority : Annotated[TaskPriority|None, Field()] = None
     status : Annotated[TaskStatus|None, Field()] = None

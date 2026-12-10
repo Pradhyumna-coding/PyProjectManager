@@ -111,7 +111,20 @@ def get_team_user_info(team_id : str,user_id : str,db : DatabaseDependence):
 """ to change partial information related to team """
 @router.patch("/teams/{team_id}",status_code=200,response_model=Team_Info,description="Success")
 def patchTeam(db: DatabaseDependence, team_id: str, team: Team_Update, currentUser:CurrentActiveUserDependence):
-    """Updates team information."""
+    """Updates team information for members of the team."""
+
+    existingTeam = db.get(TeamDb, team_id)
+    if existingTeam is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Team was not found"
+        )
+
+    if getTeamRole(db, team_id, currentUser.user_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
 
     updateValues = team.model_dump(exclude_unset=True)
 
@@ -124,13 +137,6 @@ def patchTeam(db: DatabaseDependence, team_id: str, team: Team_Update, currentUs
         )
 
         updatedTeam = db.scalar(stmt)
-
-        if updatedTeam is None:
-            db.rollback()
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Team was not found"
-            )
 
         db.commit()
         return updatedTeam

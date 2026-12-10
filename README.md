@@ -90,6 +90,14 @@ python tests/check_app.py http://127.0.0.1:8010
 - python-dotenv : To read .env and access variables in it
 
 # Files
+- `app/main.py` - FastAPI entry point, registers all routers and `/health`
+- `app/api/` - API route handlers (`auth.py`, `users.py`, `teams.py`, `projects.py`, `project_git.py`, `tasks.py`, `git_http.py`, `dependencies.py`)
+- `app/core/` - Configuration, environment loading, JWT and password hashing (`config.py`, `security.py`)
+- `app/database/` - SQLAlchemy database helpers (`database.py`), ORM models (`dataschemas/`), and Alembic migrations (`dataschemas/migrations/`)
+- `app/datamodels/` - Pydantic request/response schemas (`user.py`, `team.py`, `project.py`, `tasks.py`, `git_models.py`)
+- `app/git_services/git_service.py` - Bare Git repository initialization, branch listing, and file blob reading via `pygit2`
+- `tests/check_app.py` - Automated API test checklist
+- `alembic.ini`, `pyproject.toml`, `requirements.txt`, `uv.lock`, `Planning.md`
 
 ## Folder Structure
 ```text
@@ -139,5 +147,82 @@ PyProjectManager/
     └── git_services/
         └── git_service.py  
 ```
+
+## Test Checklist
+
+Run this checklist from a clean database and storage state. Stop the server before cleanup, delete `manager.db` and `storage/`, run `alembic upgrade head`, and start the server again.
+
+| # | Request | Role / state | Expected status | Expected reply or effect |
+|---|---|---|---|---|
+| 1 | `GET /health` | No authentication | 200 | `{"status":"ok"}` |
+| 2 | `POST /users/signup` for user 1 | Clean state | 201 | Returns an access token |
+| 3 | `POST /users/signup` duplicate username | Same username already exists | 409 | Signup is rejected |
+| 4 | `POST /users/signup` bad email | Invalid email | 422 | Validation error |
+| 5 | `POST /users/signup` for user 2 | Clean state | 201 | Returns an access token |
+| 6 | `POST /token` wrong password | Existing user | 401 | Invalid credentials |
+| 7 | `POST /token` valid login | Existing user | 200 | Returns bearer token |
+| 8 | `GET /users/me` | No token | 401 | Authentication required |
+| 9 | `GET /users/me` | Valid token | 200 | Returns the logged-in user |
+| 10 | `GET /users/id/{user_id}` | Valid token | 200 | Returns matching user |
+| 11 | `GET /users/id/unknown` | Valid token | 404 | User not found |
+| 12 | `GET /users/{username}` | Valid token | 200 | Returns matching username |
+| 13 | `GET /users?username=...` | Valid token | 200 | Filtered user list |
+| 14 | `PATCH /users/{user_id}` own account | Account owner | 200 | Description or allowed fields update |
+| 15 | `PATCH /users/{user_id}` another account | Different user | 403 | Update is forbidden |
+| 16 | `PATCH /users/me/password` wrong current password | Valid token | 401 | Password is not changed |
+| 17 | `PATCH /users/me/password` valid password change | Valid token | 204 | Password is changed |
+| 18 | `POST /token` after password change | New password | 200 | Login succeeds |
+| 19 | `GET /users/{user_id}/folders` own account | Account owner | 200 | Folder structure is returned |
+| 20 | `GET /users/{user_id}/folders` another account | Different user | 403 | Access is forbidden |
+| 21 | `PUT /users/{user_id}/folders` own account | Account owner | 200 | Folder structure is updated |
+| 22 | `POST /teams/` | Valid user | 201 | Team is created; creator is lead |
+| 23 | `GET /teams/unknown` | Valid token | 404 | Team not found |
+| 24 | `POST /teams/{team_id}/members/add` | Non-lead | 403 | Member is not added |
+| 25 | `POST /teams/{team_id}/members/add` | Team lead | 201 | Member is added |
+| 26 | `POST /teams/{team_id}/members/add` duplicate | Member already exists | 409 | Duplicate is rejected |
+| 27 | `POST /teams/{team_id}/members/add` unknown user | Valid team lead | 404 | User not found |
+| 28 | `GET /teams/{team_id}/members` | Valid token | 200 | Member list is returned |
+| 29 | `GET /teams/{team_id}/members/{user_id}` unknown | Valid token | 404 | Member not found |
+| 30 | `PATCH /teams/{team_id}` | Authenticated team member | 200 | Team details update |
+| 31 | `PATCH /teams/{team_id}` | User outside the team | 403 | Team details are not changed |
+| 32 | `PATCH /teams/{team_id}` unknown team | Valid token | 404 | Team not found |
+| 33 | `PATCH /teams/{team_id}/members/{user_id}` | Non-lead | 403 | Member role is not changed |
+| 34 | `PATCH /teams/{team_id}/members/{user_id}` | Team lead | 200 | Member role is changed |
+| 35 | `POST /projects/createProject` private | Valid owner | 201 | Private project is created |
+| 36 | `POST /projects/createProject` duplicate slug | Existing slug | 409 | Project is not duplicated |
+| 37 | `POST /projects/createProject` no owner | Valid token | 422 | Owner validation fails |
+| 38 | `POST /projects/createProject` | No token | 401 | Project is not created |
+| 39 | `POST /projects/createProject` public | Valid owner | 201 | Public project is created |
+| 40 | `GET /projects/{slug}` private project | Other user | 403 | Private project is hidden |
+| 41 | `GET /projects/{slug}` public project | Other user | 200 | Public project is readable |
+| 42 | `GET /projects/unknown` | Valid token | 404 | Project not found |
+| 43 | `PATCH /projects/{slug}` | Project owner or allowed role | 200 | Project details update |
+| 44 | `PATCH /projects/{slug}` | Unauthorized user | 403 | Project details do not change |
+| 45 | `GET /projects/{slug}/branches` | Project access | 200 | Returns branch list |
+| 46 | `GET /projects/{slug}/tree/README.md` empty repository | Project access | 404 | Empty repository or missing file |
+| 47 | `POST /projects/{slug}/tasks/createTask` | Lead or contributor | 201 | Task is created |
+| 48 | `POST /projects/{slug}/tasks/createTask` wrong project ID | Lead or contributor | 422 | Task is not created |
+| 49 | `POST /projects/{slug}/tasks/createTask` | Non-member | 403 | Task is not created |
+| 50 | `GET /projects/{slug}/tasks` | Project member | 200 | Task list is returned |
+| 51 | `GET /projects/{slug}/tasks?status=not_started` | Project member | 200 | Filtered task list is returned |
+| 52 | `GET /projects/{slug}/tasks/unknown` | Project member | 404 | Task not found |
+| 53 | `PATCH /projects/{slug}/tasks/{taskId}` | Lead or contributor | 200 | Matching task updates |
+| 54 | `PATCH /projects/{otherSlug}/tasks/{taskId}` | Other project context | 404 | Task cannot cross project boundaries |
+| 55 | `DELETE /projects/{slug}/tasks/{taskId}` | Lead or contributor | 204 | Matching task is deleted |
+| 56 | `DELETE /projects/{otherSlug}/tasks/{taskId}` | Other project context | 404 | Task in another project is not deleted |
+| 57 | `DELETE /projects/{slug}` | Unauthorized user | 403 | Project is not deleted |
+| 58 | `DELETE /projects/{slug}` | Owner/lead | 204 | Project and repository are deleted |
+| 59 | `GET` deleted project | Valid token | 404 | Deleted project is gone |
+| 60 | `DELETE /teams/{team_id}/members/{user_id}` | Non-lead | 403 | Member is not removed |
+| 61 | `DELETE /teams/{team_id}/members/{user_id}` | Team lead | 200 | Member is removed |
+| 62 | `DELETE /teams/{team_id}` | Non-lead | 403 | Team is not deleted |
+| 63 | `DELETE /teams/{team_id}` | Team lead | 200 | Team is deleted |
+| 64 | `DELETE /users/{user_id}` another account | Different user | 403 | Account is not disabled |
+| 65 | `DELETE /users/{user_id}` own account | Account owner | 204 | Account is disabled |
+| 66 | `GET /users/me` after disable | Disabled account token | 401 | Disabled account is rejected |
+| 67 | `GET /stats` | No token | 401 | Authentication required |
+| 68 | `GET /stats` | Valid token | 200 | Returns the current user, team, project, and task counts |
+
+For the restart test, stop and restart the server without deleting `manager.db` or `storage/`. Re-run representative `GET` requests and verify users, teams, projects, tasks, and folder structures persist.
 
 

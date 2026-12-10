@@ -104,6 +104,7 @@ def getProjectTask(
 @router.patch("/tasks/{taskId}", response_model=Task)
 def patchProjectTask(
     taskId: Annotated[str, Path(min_length=1, max_length=100)],
+    project: ProjectDependence,
     accessLevel: UserProjectAccessDependence,
     payload: Annotated[TaskModify, Body()],
     db: DatabaseDependence,
@@ -122,7 +123,7 @@ def patchProjectTask(
                 detail="Assignee not found",
             )
 
-    updatedTask = modifyTask(db, taskId, payload)
+    updatedTask = modifyTask(db, taskId, project.project_id, payload)
     if updatedTask is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -146,8 +147,8 @@ def deleteProjectTask(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Current user cannot modify tasks in this project",
         )
-    
-    if not deleteTask(db, taskId):
+
+    if not deleteTask(db, taskId, project.project_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Task not found"
